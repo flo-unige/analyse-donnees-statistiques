@@ -101,7 +101,7 @@ generateur = np.random.default_rng(2026)
 
 ## Importing and checking the data
 
-The file **data 2025.xlsx** contains the sheets `data`, `clean` and `legend`. We use `clean`, which contains the numerical values and factors we need.
+The file [**data 2025.xlsx**](<data/data 2025.xlsx>){download="data 2025.xlsx"} contains the sheets `data`, `clean` and `legend`. We use `clean`, which contains the numerical values and factors we need.
 
 ```{python}
 #| label: importation

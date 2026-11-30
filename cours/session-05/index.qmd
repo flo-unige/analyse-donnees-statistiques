@@ -100,7 +100,7 @@ generateur = np.random.default_rng(2026)
 
 ## Importer et contrôler les données
 
-Le fichier **data 2025.xlsx** comporte les feuilles `data`, `clean` et `legend`. Nous utilisons `clean`, qui contient des valeurs numériques et les facteurs utilisés.
+Le fichier [**data 2025.xlsx**](<data/data 2025.xlsx>){download="data 2025.xlsx"} comporte les feuilles `data`, `clean` et `legend`. Nous utilisons `clean`, qui contient des valeurs numériques et les facteurs utilisés.
 
 ```{python}
 #| label: importation
