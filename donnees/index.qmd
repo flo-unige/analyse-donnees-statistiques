@@ -30,6 +30,10 @@ Ce fichier permet d’installer les outils Python nécessaires pour les TP. Tél
 
 [Télécharger le fichier environment-tp.yml](fichiers/environment-tp.yml){download="environment-tp.yml"}
 
+Téléchargez aussi les slides qui fournissent toutes les commandes à effectuer pour installer l'environnement :
+
+[Télécharger les slides - Créer l’environnement Python (.pptx)](fichiers/Creer_environnement_Python.pptx){download="Creer_environnement_Python.pptx"}
+
 ## Télécharger un jeu de données
 
 - **Transition écologique et sociale (2021)** : [télécharger le CSV](fichiers/transition_ecologique_sociale_2021.csv){download="transition_ecologique_sociale_2021.csv"}.

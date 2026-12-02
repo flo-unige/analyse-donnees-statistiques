@@ -48,16 +48,7 @@ Ce cours prolonge le chapitre « Hypothèses et tests » et poursuit l'explorati
 
 # Préparer la séance
 
-## Installation des packages
-
-Les packages s’installent une seule fois dans une cellule du notebook Python :
-
-```{python}
-#| label: installation
-#| eval: false
-# Installer les bibliothèques une seule fois, puis redémarrer le noyau avant de continuer.
-%pip install numpy pandas "matplotlib>=3.9" "scipy>=1.15" "statsmodels>=0.14.6,<0.15" openpyxl "pymmeans==0.2.7"
-```
+## Chargement des packages
 
 ```{python}
 #| label: configuration

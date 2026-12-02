@@ -30,6 +30,10 @@ This file installs the Python tools you will need for the practicals. Download i
 
 [Download environment-tp.yml](fichiers/environment-tp.yml){download="environment-tp.yml"}
 
+Also download the slides with all the commands you need to set up the environment:
+
+[Download the slides - Creating the Python environment (.pptx, in French)](fichiers/Creer_environnement_Python.pptx){download="Creer_environnement_Python.pptx"}
+
 ## Download an individual dataset
 
 - **Ecological and social transition (2021)**: [download the CSV](fichiers/transition_ecologique_sociale_2021.csv){download="transition_ecologique_sociale_2021.csv"}.

@@ -4,13 +4,18 @@ channels:
   - nodefaults
 dependencies:
   - python=3.11
-  - jupyterlab>=4
+  - notebook>=7,<8
   - ipykernel
   - ipython
-  - numpy>=1.23
-  - pandas>=2
-  - matplotlib>=3.7
-  - seaborn>=0.13
-  - scipy>=1.15
-  - statsmodels>=0.14
-  - openpyxl>=3.1
+  - pip
+  - numpy>=1.24,<3
+  - pandas>=2,<3
+  - matplotlib>=3.9,<4
+  - seaborn>=0.13,<0.14
+  - scipy>=1.15,<2
+  - statsmodels>=0.14.6,<0.15
+  - openpyxl>=3.1,<4
+  - pip:
+      - pymmeans==0.2.7
+variables:
+  PYTHONNOUSERSITE: "1"

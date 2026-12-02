@@ -1,0 +1,375 @@
+---
+title: "Practical 5: Inferential statistics 2"
+subtitle: "ANOVA, LMMs and bootstrap"
+author: "Replace with: first name, surname, group"
+date: "Replace with: submission date"
+output: html_document
+lang: en
+editor_options:
+  markdown:
+    wrap: 72
+---
+
+# Session 5 - Practical: Inferential statistics - ANOVA, LMMs and bootstrap
+
+Use the dataset for your specialisation from Practicals 2 to 4. This
+session introduces **more advanced inferential analyses**: we will run
+ANOVAs with several factors, explore the link between experimental
+design and ANOVA, and work with linear mixed models (LMMs) and bootstrap
+methods.
+
+You may submit this work individually or in pairs. We strongly encourage
+you to work together to discuss your choices and any difficulties you
+encounter.
+
+This practical has six parts. Some code is already provided in the
+executable chunks. Plots to adapt from the course are identified by their
+**block number and title**. Copy the code into your document, keep the
+comment containing the block title, and adapt it to your analysis. Run
+the chunks in order to avoid accidentally redefining variables.
+
+## Getting started
+
+Save this file in a new working folder containing the `data` folder from
+Practical 2. Rename it `Session4_EN_SURNAME_Firstname`, keeping its file
+extension. If you work in a pair, include both names.
+
+The [five CSV datasets for the
+practicals](https://flo-unige.github.io/analyse-donnees-statistiques/donnees/index-en.html)
+are the same as those used in the previous session. Each file describes
+195 countries, with one row per country, for 2021 or 2022.
+
+| Dataset                          | File in `data/`                         |
+|----------------------------------|-----------------------------------------|
+| Ecological and social transition | `transition_ecologique_sociale_2021.csv` |
+| Energy                           | `energie_2021.csv`                       |
+| Climate impact                   | `impact_climatique_2021.csv`             |
+| Water                            | `eau_2022.csv`                           |
+| Biodiversity                     | `biodiversite_2022.csv`                  |
+
+# Instructions and expected report
+
+## Aim of the practical
+
+Reproduce the main analyses from the course **Inferential statistics:
+ANOVA, interactions, mixed models and bootstrap**, adapting the R or
+Python instructions.
+
+# A. Data and preparation
+
+## Install the packages
+
+```{r packages}
+
+# Install any missing packages.
+packages = c("ggplot2", "emmeans", "lme4", "lmerTest", "boot")
+
+for (pkg in packages) {
+  if (!requireNamespace(pkg, quietly = TRUE)) {
+    install.packages(pkg)
+  }
+  library(pkg, character.only = TRUE)
+}
+```
+
+## Import and document the workbook
+
+Check the file path and worksheet, then import the data into `donnees`.
+
+```{r importation-des-donnees}
+
+donnees <- read.csv("data/???.csv", fileEncoding = "UTF-8")
+head(donnees)
+names(donnees)
+cat("n =", nrow(donnees), "\n")
+length(unique(donnees$country_code))
+summary(donnees)
+
+```
+
+## Choose the variables and check the data
+
+Create `donnees_tp` using the working names below. Choose two factors,
+each with at least three sufficiently represented groups, and two
+different quantitative variables. Prefer environmental indicators for
+`y1` and `y2`.
+
+| Working name  | Original column | Definition, unit and year      |
+|:--------------|:----------------|:-------------------------------|
+| `country`     | country_name    | Unique country identifier      |
+| `g1 = region` | world_region    | Grouping factor                |
+| `g2 = income` | income_group    | Grouping factor                |
+| `y1 = ?`      | To complete     | First quantitative response    |
+| `y2 = ?`      | To complete     | Second quantitative response   |
+
+```{r preparation}
+# Paste and adapt the course instructions here.
+# Create the data frame data with country, g1, g2, y1 and y2, and remove missing values.
+country<-"country_name"
+region<-"world_region"
+income<-"income_group"
+y1<-"???"
+y2<-"???"
+data<-donnees[,c(country,region,income,y1,y2)]
+summary(data)
+names(data)<-c("country","region","income","y1","y2")
+
+# Remove observations with missing gdp values.
+data <- data[!(is.na(data$y1)|is.na(data$y2)),]
+data$income<-as.factor(data$income)
+data$income<-factor(data$income, levels=c("low_income","lower_middle_income","upper_middle_income", "high_income"))
+dim(data)
+summary(data)
+
+# Define a t-based confidence interval for the mean, without requiring Hmisc.
+ic_moyenne <- function(x) {
+  x <- x[is.finite(x)]
+  marge <- qt(.975, df = length(x) - 1) * sd(x) / sqrt(length(x))
+  data.frame(y = mean(x), ymin = mean(x) - marge, ymax = mean(x) + marge)
+}
+```
+
+# B. One-way ANOVA
+
+## Question, hypotheses and descriptive statistics
+
+Compare the mean of `y1` across the groups defined by `g1` or `g2`.
+State H0 and H1 before running the test. Present a table of sample sizes,
+means, standard deviations and standard errors.
+
+```{r description-anova}
+# Blocks 4 and 5: Paste and adapt the course instructions here.
+# Draw a boxplot of y1 by the chosen grouping factor and run the corresponding ANOVA.
+#
+# Boxplot by group.
+
+#
+#
+```
+
+## Model, decomposition and F statistic
+
+$$
+SS_{total}=SS_{between}+SS_{residual},\qquad
+F=\frac{SS_{between}/(k-1)}{SS_{residual}/(n-k)}.
+$$
+
+**Write up:** interpret the ANOVA result.
+
+# C. Two factors and interaction
+
+## Build a two-way ANOVA
+
+Adapt the course example to run a two-way ANOVA with `y1` or `y2` as
+the response variable and `g1` and `g2` as the explanatory factors.
+
+```{r simulation-interaction}
+# Block 12: Paste and adapt the course instructions here.
+# Run two-way ANOVAs with and without interaction.
+#
+
+#
+```
+
+## Interaction plot and test
+
+For both scenarios, plot the observed means with their 95% confidence
+intervals and lines connecting the factor levels. If you use
+`ic_moyenne()`, define this function in the document.
+
+Fit a full model `response ~ factor1 * factor2` for each scenario.
+Compare it with the nested additive model fitted to the **same
+observations**. Report F, the degrees of freedom and the p-value for the
+interaction test.
+
+*Write up: the interaction you expected and the one you observed, what
+non-parallel lines mean, and the role of sampling variation. The lines
+do not need to cross for an interaction to be present.*
+
+```{r modeles-interaction}
+# Block 11: Paste and adapt the course instructions here.
+# Draw the interaction plots for the two ANOVAs.
+#
+
+#
+```
+
+# D. Linear mixed models
+
+## Fixed and random effects in a block design
+
+Return to the yields from the block design. Compare treating the block
+as a fixed effect with using a random intercept for each block, keeping
+fertiliser as a fixed effect:
+
+$$
+Y_{bk}=\mu+\alpha_k+u_b+\varepsilon_{bk},\qquad
+u_b\sim\mathcal N(0,\sigma_b^2),\quad
+\varepsilon_{bk}\sim\mathcal N(0,\sigma^2).
+$$
+
+In this equation, $u_b$ denotes the random effect of the block.
+
+Fit `m_mixte` and display the fixed effects, variance components,
+approximate F test with Satterthwaite degrees of freedom, adjusted means
+and comparisons between fertilisers. Check for warnings and a singular
+fit.
+
+*Write up: why fertilisers are treated as fixed effects, the assumption
+that blocks are exchangeable, the correlation between observations
+within a block, and the difficulty of estimating the random-effect
+variance with only four blocks. Discuss whether a row along a gradient
+is truly exchangeable with the others, or whether a measured covariate
+would be more appropriate.*
+
+```{r mixte-blocs}
+# Block 20: Paste and adapt the course instructions here.
+# Try to build an LMM using the available data.
+#
+
+#
+```
+
+# E. Bootstrap: estimating uncertainty
+
+## One resample and its mean
+
+Adapt the course example to a small numeric vector and state where the
+values come from (illustrative or simulated data). Display the indices
+selected in one draw with replacement, the sampled values, and the
+means before and after resampling. Then perform at least 2,000 bootstrap
+replications for the mean, each with a resample of size $n$.
+
+Present the original estimate, bootstrap mean, estimated bias,
+bootstrap standard error, 95% percentile confidence interval, and a
+histogram showing the interval bounds and original estimate.
+
+*Write up: sampling with replacement, resample size, the distribution of
+the statistic, interpretation of the confidence interval, and the
+difference between increasing B and increasing n.*
+
+```{r bootstrap-principe}
+# Blocks 25 and 24: Paste and adapt the course instructions here.
+# Compare the original and bootstrap means of y1, and draw a histogram with the CI.
+#
+
+```
+
+## BCa interval
+
+Define a statistic function in the document that is compatible with
+`boot()` and apply it to the same values. Use at least 4,999 replications
+with a stated random seed, then obtain both the percentile and BCa
+confidence intervals.
+
+*Write up: compare the interval bounds, explain what the corrections
+address, and discuss the limitations with small samples. If BCa produces
+a warning or an interval cannot be calculated, report and explain it;
+do not replace it with an invented value.*
+
+```{r bootstrap-bca}
+# Block 25: Paste and adapt the course instructions here.
+# Calculate a bootstrap mean using boot().
+#
+
+```
+
+## Difference between two means: stratified bootstrap
+
+Select two groups and specify the order of subtraction, for example
+"group A minus group B". Resample separately within each group,
+preserving their respective sample sizes, at least 4,999 times. Display
+the observed difference, percentile confidence interval, and bootstrap
+distribution with a reference line at zero.
+
+*Write up: the quantity being estimated, its unit, the direction of the
+effect, and its uncertainty. This interval applies to the chosen
+comparison; it is not adjusted for all pairwise comparisons. The
+bootstrap distribution around the observed effect is not a distribution
+under H0: do not directly convert the frequency of extreme values into
+a p-value for a test of equal means.*
+
+```{r bootstrap-difference}
+# Adapt the input variable you want to compare.
+# Compare the means of two groups.
+#
+
+x1 <- data$y1[data$region == "europe"]
+x2 <- data$y1[data$region == "africa"]
+
+# Bootstrap with the boot package.
+stat_moyenne <- function(x, indices) mean(x[indices])
+
+set.seed(302)
+boot::boot(data = x1, statistic = stat_moyenne, R = 4999)
+set.seed(302)
+boot::boot(data = x2, statistic = stat_moyenne, R = 4999)
+
+# Bootstrap the two groups manually.
+B <- 2000
+set.seed(302)
+b1 <- replicate(B, mean(sample(x1, length(x1), replace = TRUE)))
+b2 <- replicate(B, mean(sample(x2, length(x2), replace = TRUE)))
+ic1 <- quantile(b1, c(.025, .975))
+ic2 <- quantile(b2, c(.025, .975))
+
+# Summary table (one row per region).
+knitr::kable(data.frame(
+  region = c("Europe", "Africa"),
+  estimation = c(mean(x1), mean(x2)),
+  moyenne_bootstrap = c(mean(b1), mean(b2)),
+  biais_estime = c(mean(b1) - mean(x1), mean(b2) - mean(x2)),
+  erreur_standard_bootstrap = c(sd(b1), sd(b2)),
+  borne_025 = c(ic1[1], ic2[1]),
+  borne_975 = c(ic1[2], ic2[2])),
+  row.names = FALSE, digits = 2)
+
+# Data for the plot.
+df_boot <- data.frame(
+  moyenne = c(b1, b2),
+  region = rep(c("Europe", "Africa"), each = B))
+df_lignes <- data.frame(
+  region = c("Europe", "Africa"),
+  moyenne = c(mean(x1), mean(x2)),
+  bas = c(ic1[1], ic2[1]),
+  haut = c(ic1[2], ic2[2]))
+
+couleurs <- c(Europe = "#367CA5", Africa = "#E08A2C")
+
+ggplot(df_boot, aes(moyenne, fill = region)) +
+  geom_histogram(bins = 50, position = "identity", alpha = 0.6, color = "white") +
+  geom_vline(data = df_lignes, aes(xintercept = moyenne, color = region), linewidth = 1) +
+  geom_vline(data = df_lignes, aes(xintercept = bas, color = region), linetype = 2) +
+  geom_vline(data = df_lignes, aes(xintercept = haut, color = region), linetype = 2) +
+  scale_fill_manual(values = couleurs) +
+  scale_color_manual(values = couleurs) +
+  labs(x = "Mean protected-area coverage (%)",
+       y = "Number of resamples",
+       fill = "Region", color = "Region")
+
+```
+
+# F. Summary and submission
+
+## Results table
+
+Complete the table with the relevant values, keeping the entries
+concise. Refer to the corresponding tables for detailed comparisons.
+
+| Analysis                  | Results: test, p-value, etc. | Conclusion  |
+|:--------------------------|:----------------------------|:------------|
+| One-way ANOVA             | To complete                 | To complete |
+| Two-way ANOVA             | To complete                 | To complete |
+| Interaction               | To complete                 | To complete |
+| LMM                       | To complete                 | To complete |
+| Bootstrap for the mean    | To complete                 | To complete |
+| Bootstrap for a difference | To complete                 | To complete |
+
+# What to submit
+
+Before submitting your work, restart R and use **Knit**. This checks that
+the code runs without relying on earlier attempts. If you did not choose
+the optional grid, you may leave its chunks without results. Save your
+**completed `.Rmd` file** and submit it on
+[Moodle](https://moodle.unige.ch/course/view.php?id=21845). Keep the HTML
+file to review your results.

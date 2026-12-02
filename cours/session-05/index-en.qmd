@@ -48,16 +48,7 @@ By the end of the session, you should be able to:
 
 # Preparing for the session
 
-## Installing packages
-
-Packages only need to be installed once in a Python notebook cell:
-
-```{python}
-#| label: installation
-#| eval: false
-# Install the libraries once, then restart the kernel before continuing.
-%pip install numpy pandas "matplotlib>=3.9" "scipy>=1.15" "statsmodels>=0.14.6,<0.15" openpyxl "pymmeans==0.2.7"
-```
+## Loading packages
 
 ```{python}
 #| label: configuration
