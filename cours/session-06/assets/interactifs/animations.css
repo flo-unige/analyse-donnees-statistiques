@@ -1,0 +1,165 @@
+@import url("https://fonts.googleapis.com/css2?family=Source+Sans+Pro:wght@300;400;700&display=swap");
+:root {
+  --ink: #24313a;
+  --deep: #772f3a;
+  --main: #a44752;
+  --rust: #b45b49;
+  --rose: #d58a86;
+  --pale: #f6e8e6;
+  --paler: #fcf6f4;
+  --border: #cda5a3;
+  --muted: #786467;
+  --rain: #346f84;
+  --warn: #875b2e;
+  --white: #ffffff;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  padding: 1rem;
+  color: var(--ink);
+  background: var(--white);
+  font-family: "Source Sans Pro", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol";
+  line-height: 1.45;
+}
+
+h2, h3, p { margin-top: 0; }
+h2 { color: #173f52; font-size: 1.35rem; }
+h3 { color: #173f52; font-size: 1.05rem; }
+
+.intro { max-width: 78ch; }
+.muted { color: var(--muted); }
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: .65rem 1rem;
+  margin: 1rem 0;
+}
+
+.control {
+  display: grid;
+  gap: .25rem;
+  min-width: 13rem;
+}
+
+label { font-weight: 600; }
+input[type="range"] { width: min(24rem, 82vw); accent-color: var(--main); }
+
+button {
+  min-height: 2.5rem;
+  padding: .45rem .8rem;
+  border: 1px solid var(--border);
+  border-radius: .4rem;
+  color: var(--deep);
+  background: var(--white);
+  font: inherit;
+  cursor: pointer;
+}
+
+button:hover, button:focus-visible { background: var(--pale); }
+button[aria-pressed="true"] { color: var(--white); background: var(--deep); border-color: var(--deep); }
+
+.plot-wrap {
+  width: 100%;
+  overflow: hidden;
+}
+
+svg {
+  display: block;
+  width: 100%;
+  min-height: 360px;
+  background: var(--white);
+}
+
+.axis, .grid { stroke: var(--border); }
+.grid { opacity: .45; }
+.axis-label, .tick-label { fill: var(--ink); font-size: 12px; }
+.point { fill: var(--main); stroke: var(--white); stroke-width: 1.1; }
+.point.rain-low { fill: #b96a52; }
+.point.rain-mid { fill: #9d4a62; }
+.point.rain-high { fill: var(--rain); }
+.fit-line { stroke: var(--deep); stroke-width: 3; fill: none; }
+.simple-line { stroke: var(--rust); stroke-width: 3; stroke-dasharray: 9 6; fill: none; }
+.residual { stroke: var(--rust); stroke-width: 1.5; }
+.residual-square { fill: var(--rose); opacity: .2; stroke: var(--main); stroke-width: .8; }
+.mean-line { stroke: var(--muted); stroke-width: 2.5; stroke-dasharray: 7 5; }
+.zero-line { stroke: var(--muted); stroke-width: 2; stroke-dasharray: 6 5; }
+.diagnostic-point { fill: var(--main); opacity: .82; }
+.influential { fill: var(--warn); stroke: var(--ink); stroke-width: 1.5; }
+
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10.5rem, 1fr));
+  gap: .7rem;
+  margin: .8rem 0;
+}
+
+.metric {
+  padding: .7rem .8rem;
+  background: var(--paler);
+  border-top: .25rem solid var(--main);
+}
+
+.metric strong { display: block; color: var(--ink); font-size: 1.12rem; }
+
+.explanation {
+  margin-top: .9rem;
+  padding: .8rem 1rem;
+  border-left: .35rem solid var(--main);
+  background: var(--pale);
+}
+
+.ols-animation .metric,
+.ols-animation .explanation {
+  border: 1px solid var(--border);
+  border-radius: .35rem;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem 1rem;
+  margin: .4rem 0 .8rem;
+}
+
+.legend span { display: inline-flex; align-items: center; gap: .35rem; }
+.swatch { width: .9rem; height: .9rem; border-radius: 50%; display: inline-block; }
+.swatch.low { background: #b96a52; }
+.swatch.mid { background: #9d4a62; }
+.swatch.high { background: var(--rain); }
+
+.variation-bar {
+  display: flex;
+  height: 2rem;
+  margin: .7rem 0;
+  overflow: hidden;
+  border-radius: .35rem;
+  background: var(--pale);
+}
+
+.variation-explained, .variation-residual {
+  display: grid;
+  place-items: center;
+  color: var(--white);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.variation-explained { width: 59.7%; background: var(--deep); }
+.variation-residual { width: 40.3%; background: var(--rust); }
+
+@media (max-width: 600px) {
+  body { padding: .75rem; }
+  svg { min-height: 410px; }
+  .controls { align-items: stretch; }
+  .control { width: 100%; }
+  button { flex: 1 1 9rem; }
+  .variation-explained, .variation-residual { font-size: .82rem; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .fit-line, .simple-line, .residual, .residual-square, .diagnostic-point { transition: all .25s ease; }
+}

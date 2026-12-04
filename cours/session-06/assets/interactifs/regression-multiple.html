@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>De la droite au plan de régression</title>
+  <link rel="stylesheet" href="regression-multiple.css">
+  <script src="regression-multiple.js?v=20261204b" defer></script>
+</head>
+<body>
+<main>
+  <h1>De la droite au plan</h1>
+  <div class="views" role="group" aria-label="Point de vue sur le modèle">
+    <button type="button" data-view="2d" aria-pressed="true">Vue 2D</button>
+    <button type="button" data-view="3d" aria-pressed="false">Vue 3D</button>
+  </div>
+  <figure>
+    <div class="drawing">
+      <canvas id="regression" role="img" aria-label="Régression multiple des émissions selon l’azote et la pluie. Les points représentent les parcelles, les droites des quantités de pluie fixées. Le bouton Vue 3D fait tourner le graphique et révèle l’axe de la pluie et le plan du même modèle.">Votre navigateur ne peut pas afficher ce graphique. Les émissions ajustées valent 134,95 + 2,442 × azote + 0,488 × pluie.</canvas>
+      <div id="point-info" class="point-info" hidden></div>
+    </div>
+    <figcaption class="legend">
+      <span><i class="dot" aria-hidden="true"></i>Parcelles observées</span>
+      <span class="rain-legend"><span>Pluie faible</span><i class="gradient" aria-hidden="true"></i><span>forte</span></span>
+      <span><i class="slice-line" aria-hidden="true"></i>Pluie choisie</span>
+    </figcaption>
+  </figure>
+  <div class="rain-control" id="rain-control">
+    <label for="rain">Quantité de pluie fixée : <output id="rain-value" for="rain">500 mm</output></label>
+    <input id="rain" type="range" min="300" max="700" step="10" value="500">
+    <p id="slice-equation" class="equation"></p>
+  </div>
+  <div class="extra-controls">
+    <label class="check"><input id="residuals" type="checkbox" disabled> Afficher les résidus en 3D</label>
+    <div id="orientation" class="orientation" hidden>
+      <label for="azimuth">Rotation horizontale : <output id="azimuth-value" for="azimuth">0°</output></label>
+      <input id="azimuth" type="range" min="-180" max="180" value="0" step="1" disabled>
+      <label for="elevation">Rotation verticale : <output id="elevation-value" for="elevation">0°</output></label>
+      <input id="elevation" type="range" min="-180" max="180" value="0" step="1" disabled>
+    </div>
+  </div>
+  <p id="view-note" class="view-note" role="status" aria-live="polite">En 2D, la pluie est représentée par la couleur. Les droites correspondent à des quantités de pluie fixées, pas à des groupes de parcelles.</p>
+  <noscript><p>Activez JavaScript pour manipuler cette illustration. À pluie fixée, les émissions ajustées suivent une droite ; l’ensemble de ces droites forme un plan.</p></noscript>
+</main>
+</body>
+</html>

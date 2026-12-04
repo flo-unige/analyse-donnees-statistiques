@@ -1,0 +1,1564 @@
+WEBVTT
+
+1
+00:00:00.497 --> 00:00:02.887
+In this session, we'll introduce
+
+2
+00:00:02.967 --> 00:00:05.686
+a key tool: linear regression.
+
+3
+00:00:05.766 --> 00:00:09.748
+It's an essential tool
+for statistical inference.
+
+4
+00:00:09.828 --> 00:00:12.492
+Inference means drawing conclusions about
+
+5
+00:00:12.572 --> 00:00:15.346
+a population from a smaller sample.
+
+6
+00:00:15.426 --> 00:00:18.310
+You'll come across it everywhere.
+
+7
+00:00:18.390 --> 00:00:21.274
+To introduce it in this session,
+
+8
+00:00:21.354 --> 00:00:24.373
+we'll use an example: some
+agricultural practices
+
+9
+00:00:24.465 --> 00:00:26.881
+can release a gas called
+
+10
+00:00:26.961 --> 00:00:29.642
+nitrous oxide, a very
+powerful greenhouse gas.
+
+11
+00:00:29.722 --> 00:00:32.351
+Applying nitrogen fertilisers can
+
+12
+00:00:32.431 --> 00:00:35.378
+contribute to these emissions, but not all
+
+13
+00:00:35.458 --> 00:00:38.298
+plots respond to these
+fertilisers in the same way.
+
+14
+00:00:38.378 --> 00:00:41.856
+So our question is: in our data,
+
+15
+00:00:41.936 --> 00:00:45.813
+do emissions tend to
+increase with nitrogen input?
+
+16
+00:00:46.065 --> 00:00:48.493
+Here in our data table, once again,
+
+17
+00:00:48.573 --> 00:00:51.055
+each row represents a plot of land.
+
+18
+00:00:51.135 --> 00:00:53.999
+For each plot, we know its nitrogen input
+
+19
+00:00:54.079 --> 00:00:56.561
+in kilograms per hectare, and its
+
+20
+00:00:56.641 --> 00:01:01.050
+annual emissions in kilograms
+of CO₂ equivalent per hectare.
+
+21
+00:01:01.130 --> 00:01:06.138
+Before we start, we need to specify
+the roles of our two variables.
+
+22
+00:01:06.218 --> 00:01:08.537
+What are we trying to describe here?
+
+23
+00:01:08.617 --> 00:01:10.263
+We're trying to describe emissions.
+
+24
+00:01:10.343 --> 00:01:13.813
+These are measured in kilograms
+of CO₂ equivalent per hectare.
+
+25
+00:01:13.905 --> 00:01:18.419
+This is what we call
+the response variable.
+
+26
+00:01:18.499 --> 00:01:20.804
+Next, we need to identify the variable
+
+27
+00:01:20.884 --> 00:01:23.944
+we'll use to describe these emissions.
+
+28
+00:01:24.024 --> 00:01:26.038
+Here, that's nitrogen input.
+
+29
+00:01:26.118 --> 00:01:29.876
+So nitrogen input is our predictor.
+
+30
+00:01:29.956 --> 00:01:33.947
+It's important to identify
+these two variables first,
+
+31
+00:01:34.027 --> 00:01:38.389
+so that we know what role
+each plays in our model.
+
+32
+00:01:38.481 --> 00:01:41.672
+Now that we've done that,
+
+33
+00:01:41.752 --> 00:01:45.617
+we can start plotting the two variables.
+
+34
+00:01:46.106 --> 00:01:49.394
+We put nitrogen input
+on the horizontal axis
+
+35
+00:01:49.474 --> 00:01:53.583
+and each plot's emissions
+on the vertical axis.
+
+36
+00:01:54.069 --> 00:01:57.447
+As we saw in previous sessions, for each
+
+37
+00:01:57.527 --> 00:02:00.539
+row, we take the nitrogen input and its
+
+38
+00:02:00.619 --> 00:02:04.312
+corresponding emissions, and
+add a point to the graph.
+
+39
+00:02:04.392 --> 00:02:08.242
+Row by row, this gives us a scatter plot.
+
+40
+00:02:08.322 --> 00:02:11.491
+Here, a clear trend emerges.
+
+41
+00:02:11.571 --> 00:02:13.953
+It looks as though higher nitrogen inputs
+
+42
+00:02:14.033 --> 00:02:16.601
+are associated with higher emissions.
+
+43
+00:02:17.237 --> 00:02:20.597
+We can see this general
+trend quite clearly,
+
+44
+00:02:20.677 --> 00:02:24.387
+but that alone doesn't tell us exactly
+
+45
+00:02:24.467 --> 00:02:28.643
+how much emissions increase
+as nitrogen input increases.
+
+46
+00:02:28.723 --> 00:02:32.549
+I can clearly see a positive
+relationship between the two.
+
+47
+00:02:32.629 --> 00:02:35.808
+But I can't yet say, "If
+I increase nitrogen input
+
+48
+00:02:35.888 --> 00:02:39.318
+by this amount, emissions
+will increase by that amount."
+
+49
+00:02:39.398 --> 00:02:42.227
+That's simply because
+there is variability.
+
+50
+00:02:42.307 --> 00:02:46.288
+Despite that variability, we'll try to
+summarise the pattern with a single line.
+
+51
+00:02:46.368 --> 00:02:47.333
+That's our goal.
+
+52
+00:02:47.413 --> 00:02:50.340
+Now, which line best represents
+
+53
+00:02:50.420 --> 00:02:53.514
+this positive relationship?
+
+54
+00:02:53.594 --> 00:02:56.354
+Could it be this one, with a slope of 5?
+
+55
+00:02:56.434 --> 00:02:59.695
+By slope, I mean how
+much emissions increase
+
+56
+00:02:59.775 --> 00:03:03.649
+when nitrogen input increases by one unit.
+
+57
+00:03:03.729 --> 00:03:07.961
+A slope of 5 means that
+whenever nitrogen input
+
+58
+00:03:08.053 --> 00:03:12.150
+increases by 1 kg per hectare,
+
+59
+00:03:12.230 --> 00:03:16.309
+emissions increase by 5 kg of
+CO₂ equivalent per hectare.
+
+60
+00:03:16.389 --> 00:03:18.023
+So that's one possible line.
+
+61
+00:03:18.103 --> 00:03:20.341
+Another possibility would
+be this line, for example.
+
+62
+00:03:20.421 --> 00:03:23.177
+We might say that it
+represents the data less well,
+
+63
+00:03:23.257 --> 00:03:26.064
+but that's hard to judge by
+eye. We need to quantify it.
+
+64
+00:03:26.144 --> 00:03:28.864
+We could also use a line with the same
+
+65
+00:03:28.944 --> 00:03:32.313
+slope of 2.5, but
+positioned slightly higher.
+
+66
+00:03:32.405 --> 00:03:35.243
+So that's what we'll aim
+to do in this lesson:
+
+67
+00:03:35.323 --> 00:03:38.436
+find the line that best
+describes this relationship.
+
+68
+00:03:38.516 --> 00:03:41.409
+How can we do that?
+
+69
+00:03:41.489 --> 00:03:44.382
+First, let's look at one
+particular prediction:
+
+70
+00:03:44.462 --> 00:03:47.575
+the prediction for plot number 15.
+
+71
+00:03:47.655 --> 00:03:49.777
+Each of the lines we considered earlier
+
+72
+00:03:49.857 --> 00:03:52.665
+gives a different value
+
+73
+00:03:52.757 --> 00:03:56.648
+for this plot. That value is the height
+
+74
+00:03:56.728 --> 00:04:00.692
+of the line at the point on the x-axis
+
+75
+00:04:00.772 --> 00:04:05.313
+corresponding to this
+plot's nitrogen input.
+
+76
+00:04:05.393 --> 00:04:08.418
+For plot number 15, nitrogen input
+
+77
+00:04:08.498 --> 00:04:11.522
+is 131.2 kg per hectare.
+
+78
+00:04:11.602 --> 00:04:13.913
+Of our three lines,
+
+79
+00:04:14.005 --> 00:04:16.889
+which are positioned differently,
+
+80
+00:04:16.969 --> 00:04:22.253
+the first predicts 688.7 kg
+of CO₂ equivalent per hectare.
+
+81
+00:04:22.333 --> 00:04:27.829
+The other two give different
+values: 708.1 and 778.1.
+
+82
+00:04:27.909 --> 00:04:31.005
+Again, the best line will be the one
+
+83
+00:04:31.085 --> 00:04:34.605
+that comes closest to the points overall,
+
+84
+00:04:34.685 --> 00:04:38.746
+and best represents
+the dataset. Of course,
+
+85
+00:04:38.826 --> 00:04:43.447
+a single line can't pass
+exactly through every point.
+
+86
+00:04:43.527 --> 00:04:47.420
+That's why each line predicts
+a different value for
+
+87
+00:04:47.500 --> 00:04:51.865
+P15, even though we know
+its actual emissions.
+
+88
+00:04:51.957 --> 00:04:56.282
+These predictions are
+called fitted values.
+
+89
+00:04:56.362 --> 00:04:59.886
+For each line we try, we're looking for
+
+90
+00:04:59.966 --> 00:05:02.917
+the best prediction: the
+one that best represents
+
+91
+00:05:02.997 --> 00:05:07.345
+P15 and all the other points on the graph.
+
+92
+00:05:08.117 --> 00:05:11.568
+To quantify the difference
+
+93
+00:05:11.648 --> 00:05:15.161
+between the actual observed
+value and the value
+
+94
+00:05:15.241 --> 00:05:19.064
+given by each line, we'll
+introduce the residual.
+
+95
+00:05:19.144 --> 00:05:23.711
+Here, I represent plot P15
+as a point on the graph.
+
+96
+00:05:23.791 --> 00:05:28.313
+Its observed value is 686.9 kg
+of CO₂ equivalent per hectare.
+
+97
+00:05:28.757 --> 00:05:31.653
+Next, I'll show the fitted value,
+
+98
+00:05:31.733 --> 00:05:34.986
+which is the prediction
+from one of our three lines.
+
+99
+00:05:35.066 --> 00:05:37.605
+For this line, for
+example, the fitted value
+
+100
+00:05:37.685 --> 00:05:41.137
+is 708.1 kg of CO₂ equivalent per hectare.
+
+101
+00:05:41.627 --> 00:05:44.306
+The residual is simply
+
+102
+00:05:44.386 --> 00:05:48.127
+the difference between these two values.
+
+103
+00:05:48.207 --> 00:05:51.099
+Here, it's easy to calculate.
+
+104
+00:05:51.179 --> 00:05:52.877
+It is −21.2 kg/ha.
+
+105
+00:05:53.350 --> 00:05:56.832
+This difference is negative
+
+106
+00:05:56.912 --> 00:06:00.797
+because the point lies below
+the line we're fitting.
+
+107
+00:06:01.267 --> 00:06:04.497
+A positive residual corresponds
+to a point above the line,
+
+108
+00:06:04.577 --> 00:06:07.887
+and a negative residual
+to a point below it.
+
+109
+00:06:08.348 --> 00:06:10.561
+We can show all the residuals
+
+110
+00:06:10.641 --> 00:06:13.017
+from our data on the graph in this way.
+
+111
+00:06:13.097 --> 00:06:16.129
+We now have one residual
+for each observation.
+
+112
+00:06:16.209 --> 00:06:19.568
+Next, we want to quantify
+
+113
+00:06:19.648 --> 00:06:23.116
+how well the line represents these points.
+
+114
+00:06:23.196 --> 00:06:27.483
+So we're trying to make all the
+residuals as small as possible.
+
+115
+00:06:27.563 --> 00:06:29.856
+If the residuals were very large
+
+116
+00:06:29.948 --> 00:06:31.557
+and their total were very high,
+
+117
+00:06:31.637 --> 00:06:33.938
+we could say that the
+line fits the data poorly.
+
+118
+00:06:34.018 --> 00:06:36.883
+As I said earlier, no
+line will pass through
+
+119
+00:06:36.963 --> 00:06:40.174
+every point, because the points
+don't form a straight line.
+
+120
+00:06:40.254 --> 00:06:42.166
+We want the smallest possible residuals.
+
+121
+00:06:42.246 --> 00:06:43.898
+So how might we try
+
+122
+00:06:43.978 --> 00:06:46.063
+to minimise these residuals?
+
+123
+00:06:46.143 --> 00:06:47.665
+A fairly naive approach would be
+
+124
+00:06:47.745 --> 00:06:49.614
+to say, "Let's add them up."
+
+125
+00:06:49.694 --> 00:06:52.032
+What happens if I add all
+the residuals together?
+
+126
+00:06:52.124 --> 00:06:55.260
+We find that the total can be zero.
+
+127
+00:06:55.726 --> 00:06:58.354
+That's because some residuals are positive
+
+128
+00:06:58.434 --> 00:07:01.414
+and others are negative.
+
+129
+00:07:01.494 --> 00:07:04.052
+So they can cancel each other out.
+
+130
+00:07:04.544 --> 00:07:08.509
+We already encountered this
+problem when we introduced
+
+131
+00:07:08.589 --> 00:07:12.870
+variance: positive and
+negative deviations cancel out.
+
+132
+00:07:12.950 --> 00:07:15.392
+A line can be far from many observations
+
+133
+00:07:15.472 --> 00:07:18.992
+and still have a residual sum of zero.
+
+134
+00:07:19.483 --> 00:07:22.556
+That's why adding up the signed residuals
+
+135
+00:07:22.636 --> 00:07:26.059
+doesn't properly measure how well
+a line fits the observations.
+
+136
+00:07:26.139 --> 00:07:27.942
+We need another approach
+
+137
+00:07:28.022 --> 00:07:29.913
+that prevents the signs
+from cancelling out.
+
+138
+00:07:29.993 --> 00:07:32.672
+We'll do exactly what we did for
+
+139
+00:07:32.752 --> 00:07:35.737
+variance and standard deviation:
+square the differences.
+
+140
+00:07:35.817 --> 00:07:41.448
+Here, (+80)² and (−80)² both give 6,400.
+
+141
+00:07:41.528 --> 00:07:43.917
+Now, adding them together
+
+142
+00:07:43.997 --> 00:07:46.264
+gives 12,800. The deviations
+no longer cancel out.
+
+143
+00:07:46.344 --> 00:07:49.151
+It's exactly the same
+idea as with variance.
+
+144
+00:07:49.243 --> 00:07:52.446
+There is one drawback, which we also saw
+
+145
+00:07:52.526 --> 00:07:56.063
+with variance: because we're squaring
+
+146
+00:07:56.143 --> 00:07:59.401
+the deviations, the squared
+values grow very quickly
+
+147
+00:07:59.481 --> 00:08:03.018
+as the original deviations increase.
+
+148
+00:08:03.098 --> 00:08:06.635
+For example, doubling a residual
+
+149
+00:08:06.715 --> 00:08:10.419
+quadruples its squared value.
+
+150
+00:08:10.499 --> 00:08:14.165
+Squared residuals are therefore
+sensitive to extreme values,
+
+151
+00:08:14.245 --> 00:08:18.056
+just as the mean and
+standard deviation are.
+
+152
+00:08:18.136 --> 00:08:21.898
+But this still gives us a useful
+measure: the sum of squared residuals.
+
+153
+00:08:21.978 --> 00:08:24.444
+Notice what I just said:
+
+154
+00:08:24.524 --> 00:08:27.085
+doubling a residual quadruples
+
+155
+00:08:27.165 --> 00:08:29.855
+its squared value,
+represented here by an area.
+
+156
+00:08:31.643 --> 00:08:35.024
+Now we can calculate the total
+
+157
+00:08:35.104 --> 00:08:38.736
+sum of squared residuals for each line.
+
+158
+00:08:38.816 --> 00:08:43.078
+Here, the line with a slope of 2.5 has
+
+159
+00:08:43.158 --> 00:08:47.797
+a larger sum of squares than
+the line with a slope of 5.
+
+160
+00:08:47.877 --> 00:08:51.635
+So we can say that the line with a slope
+
+161
+00:08:51.715 --> 00:08:55.679
+of 5 represents our data better overall.
+
+162
+00:08:55.771 --> 00:08:59.006
+Its sum of squared residuals is smaller:
+
+163
+00:08:59.086 --> 00:09:02.775
+it comes closer to the points as a whole.
+
+164
+00:09:03.195 --> 00:09:06.710
+This is what we call
+
+165
+00:09:06.790 --> 00:09:10.359
+ordinary least squares, or OLS.
+
+166
+00:09:10.439 --> 00:09:13.235
+The method consists of finding
+
+167
+00:09:13.315 --> 00:09:16.553
+the line that minimises the
+sum of squared residuals.
+
+168
+00:09:16.633 --> 00:09:19.756
+We know that 5 is better
+than 2.5, but is it
+
+169
+00:09:19.836 --> 00:09:23.493
+the best slope? There might
+be an even better line.
+
+170
+00:09:23.573 --> 00:09:26.259
+That's what the least squares method does:
+
+171
+00:09:26.339 --> 00:09:28.879
+it finds the line whose
+slope and vertical position
+
+172
+00:09:28.959 --> 00:09:31.871
+best fit the data overall.
+
+173
+00:09:32.611 --> 00:09:35.541
+There are algorithms for finding
+
+174
+00:09:35.621 --> 00:09:39.034
+the line that minimises the
+sum of squared residuals.
+
+175
+00:09:39.114 --> 00:09:42.259
+We won't go into those
+here. But you can see that,
+
+176
+00:09:42.339 --> 00:09:45.807
+as I change the line, I
+display its sum of squares,
+
+177
+00:09:45.887 --> 00:09:49.676
+here in thousands of
+(kg CO₂ equivalent/ha)².
+
+178
+00:09:49.756 --> 00:09:52.686
+As the slope changes, the sum of squares
+
+179
+00:09:52.766 --> 00:09:56.072
+first decreases, then
+increases again. We'll
+
+180
+00:09:56.152 --> 00:09:59.431
+adjust the slope until
+we find the OLS line.
+
+181
+00:10:00.039 --> 00:10:04.698
+Here, the line that
+minimises the sum of squares
+
+182
+00:10:04.778 --> 00:10:09.911
+has a slope of 3.83 kg of CO₂
+equivalent per kg of nitrogen applied.
+
+183
+00:10:09.991 --> 00:10:13.025
+The sum of squared residuals is
+
+184
+00:10:13.105 --> 00:10:16.422
+520.7 thousand (kg CO₂ equivalent/ha)².
+
+185
+00:10:16.922 --> 00:10:19.962
+Notice that, for all the lines we tried,
+
+186
+00:10:20.042 --> 00:10:23.602
+the sum of the residuals, without
+squaring them, stays close to zero,
+
+187
+00:10:23.682 --> 00:10:27.166
+because the positive and
+negative deviations cancel out.
+
+188
+00:10:27.636 --> 00:10:29.983
+Remember, we're describing
+
+189
+00:10:30.063 --> 00:10:33.525
+an association between the two:
+correlation, not causation.
+
+190
+00:10:33.605 --> 00:10:36.146
+This criterion doesn't
+guarantee that the line
+
+191
+00:10:36.226 --> 00:10:39.446
+perfectly represents a mechanism,
+
+192
+00:10:39.526 --> 00:10:42.407
+whether biological or any
+other environmental process.
+
+193
+00:10:42.487 --> 00:10:45.901
+It tells us that, according
+to a specific criterion,
+
+194
+00:10:45.981 --> 00:10:49.912
+this line best represents
+our data on average.
+
+195
+00:10:50.004 --> 00:10:52.354
+Now that we've constructed this line,
+
+196
+00:10:52.434 --> 00:10:55.353
+let's write down its equation:
+
+197
+00:10:55.433 --> 00:10:58.352
+the equation of the line we've just found.
+
+198
+00:10:58.432 --> 00:10:59.903
+We can express it like this.
+
+199
+00:10:59.983 --> 00:11:02.437
+The fitted value is written
+ŷ, pronounced "y-hat".
+
+200
+00:11:02.517 --> 00:11:06.056
+The hat indicates that
+this is an estimated
+
+201
+00:11:06.136 --> 00:11:09.779
+value, not the actual value.
+Again, the observations
+
+202
+00:11:09.859 --> 00:11:13.708
+are too scattered: this is the
+value estimated by our line.
+
+203
+00:11:13.788 --> 00:11:15.960
+That's what we call the fitted value.
+
+204
+00:11:16.308 --> 00:11:20.496
+It equals a constant,
+which broadly determines
+
+205
+00:11:20.576 --> 00:11:24.707
+the line's vertical position,
+plus a slope describing
+
+206
+00:11:24.787 --> 00:11:28.917
+how emissions change with nitrogen input,
+
+207
+00:11:28.997 --> 00:11:33.416
+multiplied by the predictor's value.
+
+208
+00:11:33.496 --> 00:11:35.665
+In other words, β₀ determines
+
+209
+00:11:35.745 --> 00:11:38.456
+the line's vertical position on the graph.
+
+210
+00:11:38.548 --> 00:11:40.704
+And β₁ represents
+
+211
+00:11:40.784 --> 00:11:43.484
+the rate of change.
+
+212
+00:11:43.564 --> 00:11:48.017
+Again, the hats show that we
+estimated these values from our data.
+
+213
+00:11:48.097 --> 00:11:52.791
+They don't describe the
+entire population exactly.
+
+214
+00:11:52.871 --> 00:11:56.297
+In our example, β₀ takes this
+
+215
+00:11:56.377 --> 00:12:00.184
+value, and β₁, as we said, is 3.83.
+
+216
+00:12:00.276 --> 00:12:03.341
+That's how we express
+and read this equation.
+
+217
+00:12:03.421 --> 00:12:06.541
+Now let's look at the units of the slope.
+
+218
+00:12:06.621 --> 00:12:09.630
+What does the slope mean again?
+
+219
+00:12:09.710 --> 00:12:12.499
+If nitrogen input increases by one unit,
+
+220
+00:12:12.579 --> 00:12:15.699
+how much do CO₂ concentrations
+or emissions increase?
+
+221
+00:12:15.779 --> 00:12:17.796
+We therefore divide the units
+
+222
+00:12:17.876 --> 00:12:20.830
+of the CO₂ measure by the
+units of our predictor.
+
+223
+00:12:20.910 --> 00:12:23.258
+As you can see, the hectares cancel out.
+
+224
+00:12:23.338 --> 00:12:26.648
+That's why the slope has these units,
+
+225
+00:12:26.740 --> 00:12:29.664
+which match the question we asked earlier.
+
+226
+00:12:29.744 --> 00:12:34.033
+Once again, the slope
+describes an average change.
+
+227
+00:12:34.113 --> 00:12:37.146
+If I increase nitrogen input by 1 kg,
+
+228
+00:12:37.226 --> 00:12:41.188
+emissions rise by 3.83 on average:
+it's a linear relationship.
+
+229
+00:12:41.268 --> 00:12:42.826
+For an increase ten times as large,
+
+230
+00:12:42.906 --> 00:12:46.057
+the predicted rise in emissions
+is also ten times as large. But
+
+231
+00:12:46.137 --> 00:12:49.288
+our data don't follow
+an absolute rule. Some
+
+232
+00:12:49.368 --> 00:12:52.768
+points have the same nitrogen input but
+
+233
+00:12:52.848 --> 00:12:56.397
+much higher CO₂ emissions,
+sometimes twice as high.
+
+234
+00:12:56.477 --> 00:12:57.284
+Again,
+
+235
+00:12:57.364 --> 00:13:02.833
+this tenfold scaling of the
+increases in nitrogen input
+
+236
+00:13:02.913 --> 00:13:09.808
+and emissions describes the line only.
+
+237
+00:13:10.260 --> 00:13:13.811
+The intercept is
+
+238
+00:13:13.891 --> 00:13:18.335
+the constant, β₀, that
+I showed you earlier.
+
+239
+00:13:18.415 --> 00:13:20.793
+It corresponds to the CO₂ emissions
+
+240
+00:13:20.873 --> 00:13:23.530
+predicted for a nitrogen input of zero.
+
+241
+00:13:23.610 --> 00:13:26.156
+It's where the line starts
+when the input is zero.
+
+242
+00:13:26.236 --> 00:13:29.954
+That point isn't shown on this graph,
+
+243
+00:13:30.034 --> 00:13:33.944
+because none of our observations
+has zero nitrogen input.
+
+244
+00:13:34.522 --> 00:13:38.642
+So it's a hypothetical point,
+outside our observed data.
+
+245
+00:13:39.110 --> 00:13:42.369
+It's still important
+to find this constant,
+
+246
+00:13:42.449 --> 00:13:45.651
+because it tells us the starting value
+
+247
+00:13:45.731 --> 00:13:49.105
+when nitrogen input is zero.
+
+248
+00:13:49.185 --> 00:13:52.582
+It determines the line's
+
+249
+00:13:53.082 --> 00:13:56.112
+vertical position on our graph.
+
+250
+00:13:56.588 --> 00:14:00.397
+Again, this value of 194.69
+
+251
+00:14:00.477 --> 00:14:05.841
+doesn't correspond to our observed
+data, because none of our plots
+
+252
+00:14:05.921 --> 00:14:11.012
+has zero nitrogen input. But it
+helps position the line on the graph.
+
+253
+00:14:11.476 --> 00:14:15.622
+Now let's return to plot P15,
+
+254
+00:14:15.702 --> 00:14:20.146
+which we examined earlier,
+and compare the line
+
+255
+00:14:20.226 --> 00:14:25.086
+we found using OLS with the
+lines we previously considered.
+
+256
+00:14:25.166 --> 00:14:29.312
+Once again, the actual observed value for
+
+257
+00:14:29.392 --> 00:14:34.392
+P15 is 686.9 kg of CO₂
+equivalent per hectare.
+
+258
+00:14:34.676 --> 00:14:36.701
+The OLS line we found
+
+259
+00:14:36.781 --> 00:14:39.683
+predicts a fitted value of 697.7.
+
+260
+00:14:39.763 --> 00:14:44.244
+It doesn't pass exactly through this
+point: it lies slightly above it.
+
+261
+00:14:44.324 --> 00:14:48.221
+That's why the residual
+for this plot is −10.8.
+
+262
+00:14:48.301 --> 00:14:51.086
+The point is slightly below the line.
+
+263
+00:14:51.166 --> 00:14:53.542
+But compared with the line
+
+264
+00:14:53.622 --> 00:14:56.312
+with a slope of 5 that
+we considered earlier,
+
+265
+00:14:56.404 --> 00:14:59.511
+the residual is smaller
+in absolute terms. It was
+
+266
+00:14:59.591 --> 00:15:03.527
+about −21, and is now about −10. This line
+
+267
+00:15:03.607 --> 00:15:07.224
+represents plot P15 a little better.
+
+268
+00:15:07.304 --> 00:15:11.303
+Now, let's address a
+common misunderstanding:
+
+269
+00:15:11.383 --> 00:15:15.957
+the difference between a residual
+and the theoretical error.
+
+270
+00:15:16.037 --> 00:15:19.160
+The residual is the difference
+between our observation
+
+271
+00:15:19.252 --> 00:15:23.694
+and the fitted OLS line.
+The theoretical error is the
+
+272
+00:15:23.774 --> 00:15:28.871
+difference between our observation
+and the true population mean.
+
+273
+00:15:28.951 --> 00:15:32.144
+Once again, our line aims
+
+274
+00:15:32.224 --> 00:15:35.536
+to describe this particular
+sample. We can't yet
+
+275
+00:15:35.616 --> 00:15:38.928
+draw conclusions about
+the whole population.
+
+276
+00:15:39.008 --> 00:15:42.892
+The theoretical error
+is the true difference
+
+277
+00:15:42.972 --> 00:15:47.504
+between the emissions from plot P15
+
+278
+00:15:47.584 --> 00:15:51.828
+and the population mean for
+that same nitrogen input.
+
+279
+00:15:51.908 --> 00:15:56.664
+Our OLS line represents
+our particular sample.
+
+280
+00:15:58.420 --> 00:16:01.250
+We can calculate the
+residual using this model,
+
+281
+00:16:01.330 --> 00:16:04.406
+but we still can't know the
+theoretical error exactly.
+
+282
+00:16:04.486 --> 00:16:07.612
+In fact, we could never really know it,
+
+283
+00:16:07.692 --> 00:16:11.212
+unless we had data for
+the entire population.
+
+284
+00:16:11.292 --> 00:16:14.417
+For the reasons we discussed in session
+
+285
+00:16:14.497 --> 00:16:17.820
+2, that's simply impossible in most cases.
+
+286
+00:16:17.900 --> 00:16:20.336
+So this line represents
+
+287
+00:16:20.416 --> 00:16:23.128
+an average association
+across all our points.
+
+288
+00:16:24.852 --> 00:16:27.614
+What can't the line tell us?
+
+289
+00:16:27.694 --> 00:16:30.020
+First of all, this line
+
+290
+00:16:30.100 --> 00:16:32.534
+doesn't establish a causal effect.
+
+291
+00:16:32.614 --> 00:16:36.798
+All we see is an association
+between CO₂ emissions
+
+292
+00:16:36.878 --> 00:16:40.788
+and nitrogen input. I
+can't say that adding
+
+293
+00:16:40.868 --> 00:16:45.624
+nitrogen to a plot necessarily
+causes higher CO₂ emissions.
+
+294
+00:16:45.716 --> 00:16:48.725
+I don't yet understand
+the mechanism linking
+
+295
+00:16:48.805 --> 00:16:51.979
+the two, even though I
+can see the correlation.
+
+296
+00:16:52.059 --> 00:16:54.792
+Other factors may
+
+297
+00:16:54.872 --> 00:16:58.212
+play a role, as we'll
+see in the next videos.
+
+298
+00:16:58.292 --> 00:17:01.852
+The line may describe
+
+299
+00:17:01.932 --> 00:17:05.848
+our data reasonably well,
+
+300
+00:17:05.940 --> 00:17:08.751
+but we don't yet know
+whether it is reliable.
+
+301
+00:17:08.831 --> 00:17:11.796
+Would another model perform better?
+
+302
+00:17:11.876 --> 00:17:14.790
+And how do I know whether I have enough
+
+303
+00:17:14.870 --> 00:17:17.991
+data to trust this line?
+
+304
+00:17:18.071 --> 00:17:21.346
+For now, our model doesn't
+answer that question.
+
+305
+00:17:21.426 --> 00:17:24.443
+The line does describe
+an average association,
+
+306
+00:17:24.523 --> 00:17:27.672
+but I don't yet know how reliable it is.
+
+307
+00:17:27.764 --> 00:17:29.556
+Imagine a very simple situation
+
+308
+00:17:29.636 --> 00:17:32.005
+where our dataset
+contains just two points.
+
+309
+00:17:32.085 --> 00:17:35.365
+I can find a line that passes
+exactly through both points.
+
+310
+00:17:35.445 --> 00:17:37.958
+The sum of my residuals is therefore zero.
+
+311
+00:17:38.038 --> 00:17:40.214
+If I draw a line between the two points,
+
+312
+00:17:40.294 --> 00:17:42.807
+it passes perfectly through both of them.
+
+313
+00:17:42.887 --> 00:17:43.863
+There is no error.
+
+314
+00:17:43.943 --> 00:17:46.455
+That doesn't make it a good model,
+
+315
+00:17:46.535 --> 00:17:50.040
+because my sample is far too small.
+
+316
+00:17:50.260 --> 00:17:54.012
+Increasing the sample size can make
+
+317
+00:17:54.092 --> 00:17:58.110
+fitting a line to all the
+points more difficult.
+
+318
+00:17:58.190 --> 00:18:02.101
+The more points there
+are, the harder it is
+
+319
+00:18:02.181 --> 00:18:05.986
+for one line to represent
+them all. But a line fitted
+
+320
+00:18:06.066 --> 00:18:10.084
+to fewer observations
+isn't more reliable simply
+
+321
+00:18:10.164 --> 00:18:14.128
+because it passes
+through them more easily.
+
+322
+00:18:14.208 --> 00:18:18.040
+We'll address reliability
+in the next videos.
+
+323
+00:18:18.920 --> 00:18:23.920
+To summarise, here's
+how least squares works.
+
+324
+00:18:24.020 --> 00:18:26.948
+The method starts with a question:
+
+325
+00:18:27.066 --> 00:18:29.821
+which association do we want to describe?
+
+326
+00:18:29.901 --> 00:18:33.350
+Here, it was the association between
+CO₂ emissions and nitrogen input.
+
+327
+00:18:33.430 --> 00:18:36.995
+Next, we draw a scatter plot and
+
+328
+00:18:37.075 --> 00:18:40.871
+show all the residuals,
+both positive and negative.
+
+329
+00:18:40.951 --> 00:18:45.406
+We square each residual,
+then add them together.
+
+330
+00:18:45.498 --> 00:18:49.345
+Using algorithms that we won't cover here,
+
+331
+00:18:49.425 --> 00:18:53.412
+but that software can
+apply, we find the line
+
+332
+00:18:53.892 --> 00:18:57.132
+that minimises the sum of
+squared residuals. Once
+
+333
+00:18:57.212 --> 00:19:01.587
+we've found the OLS line, we
+can write its equation using β₀,
+
+334
+00:19:01.667 --> 00:19:05.905
+the constant, or intercept,
+
+335
+00:19:05.985 --> 00:19:10.360
+and the slope, β₁, which
+answers a key question:
+
+336
+00:19:10.440 --> 00:19:14.952
+when my predictor increases by one unit,
+
+337
+00:19:15.032 --> 00:19:19.624
+by how many units does
+the response increase?
+
+338
+00:19:20.486 --> 00:19:22.247
+In the next videos,
+
+339
+00:19:22.327 --> 00:19:24.655
+we'll focus on these questions.
+
+340
+00:19:24.735 --> 00:19:26.780
+Does our line summarise the data well?
+
+341
+00:19:26.860 --> 00:19:29.046
+Can we trust it?
+
+342
+00:19:29.126 --> 00:19:31.029
+How uncertain is the slope estimate?
+
+343
+00:19:31.109 --> 00:19:34.664
+We've found the best-fitting
+line, but that alone
+
+344
+00:19:34.744 --> 00:19:38.630
+doesn't fully quantify the
+variability across our points.
+
+345
+00:19:38.710 --> 00:19:42.211
+Finally, what assumptions should we pay
+
+346
+00:19:42.291 --> 00:19:45.744
+attention to when using regression?
+
+347
+00:19:45.824 --> 00:19:49.325
+Some assumptions are very
+important. If our situation
+
+348
+00:19:49.405 --> 00:19:53.034
+falls outside this framework
+and those assumptions
+
+349
+00:19:53.126 --> 00:19:56.899
+don't hold for our actual data,
+
+350
+00:19:56.979 --> 00:20:01.602
+linear regression won't
+describe them properly.

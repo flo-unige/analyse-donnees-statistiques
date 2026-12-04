@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>From a regression line to a plane</title>
+  <link rel="stylesheet" href="regression-multiple.css">
+  <script src="regression-multiple.js?v=20261204b" defer></script>
+</head>
+<body>
+<main>
+  <h1>From a line to a plane</h1>
+  <div class="views" role="group" aria-label="View of the model">
+    <button type="button" data-view="2d" aria-pressed="true">2D view</button>
+    <button type="button" data-view="3d" aria-pressed="false">3D view</button>
+  </div>
+  <figure>
+    <div class="drawing">
+      <canvas id="regression" role="img" aria-label="Multiple regression of emissions on nitrogen and rainfall. Points represent plots; lines represent fixed rainfall levels. The 3D view button rotates the graph to reveal the rainfall axis and the plane fitted by the same model.">Your browser cannot display this graph. Fitted emissions are 134.95 + 2.442 × nitrogen + 0.488 × rainfall.</canvas>
+      <div id="point-info" class="point-info" hidden></div>
+    </div>
+    <figcaption class="legend">
+      <span><i class="dot" aria-hidden="true"></i>Observed plots</span>
+      <span class="rain-legend"><span>Low rainfall</span><i class="gradient" aria-hidden="true"></i><span>high</span></span>
+      <span><i class="slice-line" aria-hidden="true"></i>Selected rainfall</span>
+    </figcaption>
+  </figure>
+  <div class="rain-control" id="rain-control">
+    <label for="rain">Fixed rainfall level: <output id="rain-value" for="rain">500 mm</output></label>
+    <input id="rain" type="range" min="300" max="700" step="10" value="500">
+    <p id="slice-equation" class="equation"></p>
+  </div>
+  <div class="extra-controls">
+    <label class="check"><input id="residuals" type="checkbox" disabled> Show residuals in 3D</label>
+    <div id="orientation" class="orientation" hidden>
+      <label for="azimuth">Horizontal rotation: <output id="azimuth-value" for="azimuth">0°</output></label>
+      <input id="azimuth" type="range" min="-180" max="180" value="0" step="1" disabled>
+      <label for="elevation">Vertical rotation: <output id="elevation-value" for="elevation">0°</output></label>
+      <input id="elevation" type="range" min="-180" max="180" value="0" step="1" disabled>
+    </div>
+  </div>
+  <p id="view-note" class="view-note" role="status" aria-live="polite">In 2D, colour represents rainfall. Each line corresponds to a fixed amount of rainfall, rather than a group of plots.</p>
+  <noscript><p>Enable JavaScript to explore this illustration. At a fixed rainfall level, fitted emissions follow a straight line; together, these lines form a plane.</p></noscript>
+</main>
+</body>
+</html>

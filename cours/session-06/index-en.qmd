@@ -1,25 +1,578 @@
 ---
 title: "**Session 6** - Statistical modelling: simple and multiple regression"
 lang: en
-format-links: false
-toc: false
 sidebar: cours
+jupyter: python3
 format:
   html:
+    theme: cosmo
+    css: [../../styles.css, assets/language.css, assets/session6.css, assets/video/vendor/videojs-8.23.8/video-js.min.css, assets/video/lecteur.css]
+    toc: true
+    toc-depth: 2
+    toc-title: "On this page"
+    smooth-scroll: false
+    code-fold: false
     code-tools: false
-    css:
-      - ../../styles.css
-      - ../../cours/session-02/assets/language.css
-      - ../../assets/accueil.css
+    code-copy: true
+    fig-responsive: true
     include-after-body:
       - text: |
+          <script src="assets/video/charger-lecteur.js"></script>
+          <script src="assets/cadres-session06.js"></script>
           <script src="../../assets/site-language.js"></script>
+  typst:
+    toc: true
+    papersize: a4
+    margin: {x: 2.2cm, y: 2.2cm}
+    fig-format: png
+    include-in-header:
+      - text: |
+          #set par(justify: true)
+          #show raw.where(block: true): it => block(breakable: false, it)
+          #let original-skylighting = Skylighting
+          #let Skylighting(..args) = block(breakable: false, original-skylighting(..args))
+execute:
+  echo: true
+  warning: true
+  error: false
 ---
 
 ```{=html}
 <div class="course-choices">
-<nav class="course-language" aria-label="Page language"><a href="index.html" lang="fr" hreflang="fr">Français</a><span aria-current="page" lang="en">English</span></nav>
+<nav class="course-language" aria-label="Course language"><a href="index.html" lang="fr" hreflang="fr">Français</a><span aria-current="page" lang="en">English</span></nav>
+<nav class="course-code" aria-label="Programming language"><span aria-current="page">Python</span><a href="index-en-r.html">R</a></nav>
 </div>
 ```
 
-The content of this session will be available soon.
+All the concepts in this session are covered in the videos. The accompanying text summarises their content and provides additional animations. You can read it before or after watching the videos, whichever you prefer.
+
+You will also find Python or R code examples to reuse and adapt during the practical session. You can run the code blocks in a Jupyter notebook or in RStudio, or simply read them to understand the approach and adapt it to your own data.
+
+# Introduction to the session
+
+In session 3, we introduced scatter plots to help us identify relationships. We then carried out statistical tests in sessions 4 and 5. We will now describe these relationships using a model, asking the following questions: when one variable increases, how much does the other change on average? How much of the variation we observe can the model account for, and how uncertain are its coefficients?
+
+We will start with a straight line, examine how observations deviate from it, and then add a second predictor. We will revisit confidence intervals, tests and residual diagnostics from the previous sessions. The aim is still to answer a question using the available data, while also explaining the limits of our answer.
+
+# Video 1: The least squares method
+
+::: {.content-visible when-format="html"}
+```{=html}
+<div class="cours-video">
+  <video id="video-s6v1" class="video-js vjs-big-play-centered" data-cours-video
+         controls preload="metadata" playsinline aria-label="Video 1: Simple linear regression">
+    <source src="https://mediaserver.unige.ch/proxy/322331/K4nsbHrb3o5W7wP0.mp4?from_player=true" type="video/mp4">
+    <track kind="subtitles" src="assets/video/sous-titres/S6V1.fr.vtt" srclang="fr" label="Français">
+    <track kind="subtitles" src="assets/video/sous-titres/S6V1.en.vtt" srclang="en" label="English" default>
+    <p>Your browser cannot display this video. Use the link below.</p>
+  </video>
+  <div class="cours-video-erreur" role="status" hidden>
+    <p>The video could not be loaded. You can try again or open it using the link below.</p>
+    <button class="cours-video-reessayer" type="button">Try again</button>
+  </div>
+</div>
+```
+
+[Open video 1](https://mediaserver.unige.ch/proxy/322331/K4nsbHrb3o5W7wP0.mp4?width=1920&height=1080&start=0).
+:::
+
+::: {.content-visible unless-format="html"}
+*Video 1: the least squares method. The video player and subtitles are available in the HTML version of the course.*
+:::
+
+## Start with a question and prepare the data
+
+The video looks at agricultural plots: **how do nitrous oxide emissions vary with the amount of nitrogen applied?** Emissions are the **response**, denoted by $Y$, and nitrogen input is the **predictor**, denoted by $X$. These roles depend on our research question: you assign them, rather than the variables having these roles inherently. To make this choice, think about the possible explanations. Here, for example, nitrogen may influence emissions, but we would not expect emissions to change the amount of nitrogen applied. We therefore do not try to predict nitrogen input from emissions.
+
+We use the file [emissions_parcelles.csv](data/emissions_parcelles.csv), which contains **60 fictional agricultural plots**. Annual emissions are expressed in kg CO₂e/ha, nitrogen inputs in kg N/ha, and rainfall in mm. **CO₂e means “CO₂ equivalent”**: nitrous oxide emissions are expressed on this common scale, but the values are not CO₂ concentrations. Each row represents one **agricultural plot**.
+
+We will use rainfall in the third video. To compare the simple and multiple regression models, we keep the same plots: those with recorded values for emissions, nitrogen input and rainfall. Any differences between the results will therefore not be due to a change in the observations being analysed.
+
+[]{#bloc-1}
+
+```{python}
+#| label: s6-preparation
+# Block 1: Prepare the data
+import pandas as pd
+import matplotlib.pyplot as plt
+from statsmodels.formula.api import ols
+from statsmodels.graphics.gofplots import qqplot
+from IPython.display import display
+
+# Read the data and choose the response and the two predictors.
+donnees = pd.read_csv("data/emissions_parcelles.csv")
+colonne_y = "emissions_co2e_kg_ha"
+colonne_x1 = "azote_kg_ha"
+colonne_x2 = "precipitations_mm"
+etiquette_y = "Emissions (kg CO₂e/ha)"
+etiquette_x1 = "Nitrogen input (kg N/ha)"
+etiquette_x2 = "Rainfall (mm)"
+
+# Keep the same observations for both models.
+colonnes = [colonne_y, colonne_x1, colonne_x2]
+mesures = donnees.dropna(subset=colonnes).copy()
+print("Observations included:", len(mesures))
+print("Observations excluded:", len(donnees) - len(mesures))
+
+# Display the first few rows for the three variables studied.
+display(mesures[colonnes].head())
+```
+
+Here, all 60 plots are retained. The number of observations available is part of the information we need to interpret the analysis. But be careful: removing missing values does not guarantee that the remaining observations represent the whole population we are studying!
+
+## Look at the relationship before fitting a line
+
+Let us start by plotting the observations, as we did in session 3. Each point pairs the nitrogen input and emissions of the same agricultural plot. We look for an overall direction, any curvature, and points that lie far from the others.
+
+[]{#bloc-2}
+
+```{python}
+#| label: s6-nuage
+#| fig-alt: "Emissions of the 60 fictional agricultural plots against nitrogen input."
+# Block 2: Scatter plot
+plt.figure(figsize=(7, 4))
+plt.scatter(mesures[colonne_x1], mesures[colonne_y], alpha=0.7)
+plt.xlabel(etiquette_x1)
+plt.ylabel(etiquette_y)
+plt.title("Nitrogen input and emissions across agricultural plots")
+plt.tight_layout()
+plt.show()
+```
+
+Emissions tend to increase with nitrogen input, but two plots receiving similar amounts can have very different emissions. A straight line can summarise the average trend without passing through every point.
+
+## Fit and interpret the line
+
+The simple model is written as $Y_i=\beta_0+\beta_1X_i+\varepsilon_i$. The intercept $\beta_0$ and slope $\beta_1$ describe the average relationship, while $\varepsilon_i$ represents the deviation from it. Using the observations, we estimate the line $\widehat{Y}_i=\widehat{\beta}_0+\widehat{\beta}_1X_i$.
+
+[]{#bloc-3}
+
+```{python}
+#| label: s6-modele-simple
+# Block 3: Simple regression
+# Write the relationship of interest: response ~ predictor.
+formule_simple = colonne_y + " ~ " + colonne_x1
+
+# Fit the line to the observations using least squares.
+modele_simple = ols(formule_simple, data=mesures).fit()
+
+# Display the estimated intercept and slope.
+print("Intercept:", round(modele_simple.params["Intercept"], 2))
+print("Nitrogen slope:", round(modele_simple.params[colonne_x1], 2))
+```
+
+The intercept is approximately **194.69** and the slope **3.83**. A difference of **10 kg N/ha** therefore corresponds to a fitted difference of about **38.3 kg CO₂e/ha**. **Be careful with the interpretation:** this is an association across plots. The calculation does not demonstrate that adding nitrogen would cause exactly this increase in a particular plot. The slope describes the **average trend**, but each plot may deviate from it because of its own characteristics, creating variation around the line.
+
+The intercept is the value of the line when nitrogen input is zero. However, our observations range from 83.5 to 195.9 kg N/ha. Interpreting this intercept as an emission level actually observed without any nitrogen input would therefore take us outside the range of our data, which can be very risky.
+
+The line summarises the average trend over the range of nitrogen inputs observed in our sample. The distances of individual points from the line show variation in emissions that the line itself does not account for.
+
+[]{#bloc-4}
+
+```{python}
+#| label: s6-droite
+#| fig-alt: "Scatter plot of the agricultural plots with the simple regression line."
+# Block 4: Fitted line
+# Sort nitrogen inputs to draw the line from left to right.
+mesures_triees = mesures.sort_values(colonne_x1)
+plt.figure(figsize=(7, 4))
+plt.scatter(mesures[colonne_x1], mesures[colonne_y], alpha=0.7)
+
+# Calculate fitted emissions and add the line to the scatter plot.
+plt.plot(mesures_triees[colonne_x1],
+         modele_simple.predict(mesures_triees), color="darkred")
+plt.xlabel(etiquette_x1)
+plt.ylabel(etiquette_y)
+plt.title("Nitrogen input and emissions with the fitted line")
+plt.tight_layout()
+plt.show()
+```
+
+## Least squares
+
+For a given plot, the **fitted value** is the height of the line at that plot's nitrogen input. The **residual** is the vertical difference between its observed emissions and this fitted value: $e_i=Y_i-\widehat{Y}_i$. It is positive above the line and negative below it. **Be careful** not to confuse the theoretical error, which is unknown, with the residual, which is calculated from the fitted model.
+
+[]{#bloc-5}
+
+```{python}
+#| label: s6-residus
+# Block 5: Residuals
+# Bring together observed emissions, fitted values and their differences.
+resultats = mesures[["parcelle", colonne_y]].copy()
+resultats.columns = ["Plot", "Observed emissions"]
+resultats["Fitted emissions"] = modele_simple.fittedvalues
+resultats["Residual"] = modele_simple.resid
+
+# Display the example of plot P15.
+display(resultats.loc[resultats["Plot"] == "P15"].round(1))
+```
+
+Plot P15 emits **686.9 kg CO₂e/ha**, compared with a fitted value of about **697.7**. Its residual is therefore **−10.8 kg CO₂e/ha**: the point lies slightly below the line.
+
+How do we choose one line from all the possible lines? We use the **least squares** method, which minimises the sum of squared residuals $\sum_i e_i^2$. Squaring the differences prevents positive and negative values from cancelling out. However, a residual that is twice as large contributes four times as much to the sum, so observations far from the line can have a strong influence on the fit.
+
+In the animation, vary the slope and watch how the differences change. The intercept adjusts so that the line always passes through the mean point of the scatter plot. A line that passes exactly through a few points may lie further from the others: the criterion therefore considers all the observations together.
+
+::: {.content-visible when-format="html"}
+<iframe class="session6-animation" src="assets/interactifs/animations-en.html?animation=moindres-carres" title="Move a line and explore least squares" loading="lazy" style="width:100%;height:760px;border:1px solid #ccd6dc;border-radius:6px"></iframe>
+:::
+
+::: {.content-visible unless-format="html"}
+![Least squares selects the line that minimises the sum of squared vertical differences.](assets/figures/moindres-carres-en.png){width=95%}
+:::
+
+A sum of squares is expressed in the **square of the response unit**. A small but important detail: converting kilograms to tonnes divides emissions by 1,000, but their squares by 1,000,000. Thus, 614.1 thousand (kg CO₂e/ha)² corresponds to 0.6141 (t CO₂e/ha)². We need to take this scale into account when comparing sums of squares.
+
+# Video 2: Results and limitations of the simple model
+
+::: {.content-visible when-format="html"}
+```{=html}
+<div class="cours-video">
+  <video id="video-s6v2" class="video-js vjs-big-play-centered" data-cours-video
+         controls preload="metadata" playsinline aria-label="Video 2: Regression results and diagnostics">
+    <source src="https://mediaserver.unige.ch/proxy/322332/4QrnuJWiQSfvQ2Cf.mp4?from_player=true" type="video/mp4">
+    <track kind="subtitles" src="assets/video/sous-titres/S6V2.fr.vtt" srclang="fr" label="Français">
+    <track kind="subtitles" src="assets/video/sous-titres/S6V2.en.vtt" srclang="en" label="English" default>
+    <p>Your browser cannot display this video. Use the link below.</p>
+  </video>
+  <div class="cours-video-erreur" role="status" hidden>
+    <p>The video could not be loaded. You can try again or open it using the link below.</p>
+    <button class="cours-video-reessayer" type="button">Try again</button>
+  </div>
+</div>
+```
+
+[Open video 2](https://mediaserver.unige.ch/proxy/322332/4QrnuJWiQSfvQ2Cf.mp4?width=1920&height=1080&start=0).
+:::
+
+::: {.content-visible unless-format="html"}
+*Video 2: results and diagnostics. The video player and subtitles are available in the HTML version of the course.*
+:::
+
+## How much variation does the line account for?
+
+The fitted line gives us a trend, but the points remain scattered around it. To assess what the line adds, we compare its errors with those of a very simple prediction: giving every plot the same predicted emissions, equal to the mean.
+
+The **coefficient of determination**, $R^2$, expresses the reduction in the sum of squared differences achieved by the line:
+
+$$
+R^2=1-\frac{\sum_i(Y_i-\widehat{Y}_i)^2}{\sum_i(Y_i-\overline{Y})^2}.
+$$
+
+The numerator measures what remains after fitting the line, while the denominator measures the original variation around the mean.
+
+[]{#bloc-6}
+
+```{python}
+#| label: s6-r2
+# Block 6: Coefficient of determination
+# Display R², then express it as a percentage.
+print("R²:", round(modele_simple.rsquared, 3))
+print("Variation accounted for (%):", round(100 * modele_simple.rsquared, 1))
+```
+
+We obtain **0.597**: the line therefore accounts for about **59.7% of the variation in emissions** in these observations. This does not mean that 59.7% of the plots are predicted correctly, or that nitrogen causes 59.7% of emissions. This number describes **the fit to these data**, rather than the mechanisms behind each plot's emissions.
+
+## Uncertainty in the estimated slope
+
+The slope of 3.83 was calculated from 60 plots. Other observations could lead to a different estimate. The **standard error** tells us how uncertain this estimate is by estimating the variability of the estimator. **Be careful with a common confusion:** it does not describe how much emissions vary between plots. This is the distinction between **variation in the observations** and **precision of a result** that we have already encountered in previous sessions.
+
+We can present the estimate with its **95% confidence interval** to indicate its precision: the narrower the interval, the more precise the estimate. To understand the “95%”, imagine repeating the same study with a new sample each time. We would obtain different intervals, while the true slope would stay the same. If the model assumptions hold, about 95% of those intervals would contain that true value. We do not know whether our particular interval contains it: the “95%” therefore describes the reliability of the method, not the probability that the true slope lies within the interval we obtained.
+
+The coefficients, their standard errors, confidence intervals and p-values thus provide complementary information about the estimated association.
+
+[]{#bloc-7}
+
+```{python}
+#| label: s6-incertitude
+# Block 7: Standard errors, confidence intervals and p-values
+modele = modele_simple
+
+# Calculate the bounds of the 95% confidence intervals.
+intervalles = modele.conf_int(alpha=0.05)
+
+# Bring together the estimates and their uncertainty in one table.
+tableau_coefficients = pd.DataFrame({
+    "Coefficient": modele.params,
+    "Standard error": modele.bse,
+    "95% CI lower": intervalles[0],
+    "95% CI upper": intervalles[1],
+    "p-value": modele.pvalues
+})
+
+# Keep the precision of the p-values rather than rounding them to zero.
+display(tableau_coefficients)
+```
+
+For the slope, the standard error is close to **0.41**, and the interval extends from approximately **3.01 to 4.66 kg CO₂e/kg N**. For an additional 10 kg N/ha, this corresponds to a fitted difference of about 30.1 to 46.6 kg CO₂e/ha.
+
+Here, the p-value tests the hypothesis of a zero slope, our null hypothesis $H_0$. Under this hypothesis and the assumptions of the test, it gives the probability of obtaining a test statistic at least as extreme as the one observed. Remember that a small p-value is neither the probability that the hypothesis is true nor a measure of how important the association is. Alongside the p-value, the size of the coefficient, its unit and its confidence interval remain essential for interpreting the association, here between nitrogen and emissions.
+
+## Limitations of the line
+
+Before relying on these intervals and tests, let us examine the residuals. Each point still represents one agricultural plot, but the axes have changed: **the horizontal axis shows the emissions fitted by the model, and the vertical axis shows the residual**, meaning observed emissions minus fitted emissions. The first scatter plot showed emissions against nitrogen input; this graph shows deviations from the line against the values it predicts.
+
+A point above zero represents a plot whose emissions are higher than predicted; a point below zero represents lower emissions than predicted. The horizontal line at zero indicates exact agreement between an observation and the model. Ideally, the points are scattered around this line with no clear curvature and a roughly constant spread along the horizontal axis. This suggests that the model describes the average trend adequately and that the variability of the errors remains similar. That is reassuring, but it does not guarantee that the tests and intervals are reliable: other assumptions, particularly the independence of the errors, also need to be examined.
+
+[]{#bloc-8}
+
+```{python}
+#| label: s6-diagnostic-residus
+#| fig-alt: "Residuals of the selected model against its fitted values."
+# Block 8: Residual diagnostics
+# Choose the model whose residuals we want to examine.
+# For the multiple regression model, use modele_multiple after block 12.
+modele = modele_simple
+plt.figure(figsize=(7, 4))
+
+# Put fitted emissions on the horizontal axis and residuals on the vertical axis.
+plt.scatter(modele.fittedvalues, modele.resid, alpha=0.7)
+
+# Mark zero difference between an observation and the model.
+plt.axhline(0, color="black", linestyle="--")
+plt.xlabel("Fitted values: " + etiquette_y)
+plt.ylabel("Residuals: " + etiquette_y)
+plt.title("Model residuals against fitted values")
+plt.tight_layout()
+plt.show()
+```
+
+Curvature may indicate that the line describes the average relationship poorly. A fan shape instead suggests that the spread of the errors changes with the level of the response: this is **heteroscedasticity**. It means that the variability of the errors depends on the fitted value, which can affect the validity of tests and intervals.
+
+The figure below provides some visual guidance. These purely illustrative examples help us recognise different patterns, but they are not strict rules. A residual plot is an exploratory tool, rather than a test in itself.
+
+![Illustrations of residuals with no clear pattern, with curvature, and with a fan-shaped spread.](assets/figures/diagnostics-residus-en.png){width=100%}
+
+Normality concerns the **errors around the average relationship**, not the overall distribution of the response or the predictors. We examine it using the residuals, particularly with a QQ plot. If their distribution is close to normal, the points approximately follow the reference line. In other words, normally distributed residuals mean that **the deviations from the line are symmetric and extreme residual values are uncommon.**
+
+[]{#bloc-9}
+
+```{python}
+#| label: s6-qqplot
+#| fig-alt: "QQ plot of residuals from the model selected in block 8."
+# Block 9: QQ plot of residuals
+# Compare the distribution of the residuals with a normal distribution.
+qqplot(modele.resid, line="s")
+plt.title("QQ plot of residuals")
+plt.xlabel("Theoretical quantiles of a normal distribution")
+plt.ylabel("Ordered residuals: " + etiquette_y)
+plt.tight_layout()
+plt.show()
+```
+
+Non-normality or non-constant variance can affect the validity of conventional intervals and tests. **But be careful:** this does not prove that the average relationship is not linear! It simply makes it harder to draw conclusions about the slope and the strength of the association.
+
+Assessing **independence** also requires knowing how the observations were collected. For example, repeated measurements on the same plot, or measurements at nearby sites, may share common influences. A residual plot that looks satisfactory cannot settle this question.
+
+## Use the line to make a prediction
+
+For a nitrogen input of 150 kg N/ha, what average emissions does the model predict? The prediction is the height of the line at this nitrogen input.
+
+[]{#bloc-10}
+
+```{python}
+#| label: s6-prediction
+# Block 10: Prediction
+# Specify the nitrogen input for which to calculate a prediction.
+nouvelle_parcelle = pd.DataFrame({colonne_x1: [150]})
+
+# Calculate fitted emissions for this input.
+prediction = modele_simple.predict(nouvelle_parcelle)
+print("Fitted emissions (kg CO₂e/ha):", round(prediction.iloc[0], 1))
+
+# Display the observed range of inputs to help identify extrapolation.
+print("Observed range of nitrogen inputs:",
+      mesures[colonne_x1].min(), "to", mesures[colonne_x1].max())
+```
+
+The fitted value is approximately **769.8 kg CO₂e/ha**. It describes the average predicted by the model at this nitrogen input, but a new plot may deviate from that value. The number displayed does not, on its own, express this uncertainty.
+
+An input of 150 kg N/ha is within the observed range of 83.5 to 195.9. However, predicting at 300 kg N/ha would be **extrapolation**: we would extend the line beyond the observations, which could produce unreliable predictions. Neither a high R² nor a small p-value guarantees that this extension, or a prediction for new plots, will be reliable.
+
+# Video 3: Multiple regression
+
+::: {.content-visible when-format="html"}
+```{=html}
+<div class="cours-video">
+  <video id="video-s6v3" class="video-js vjs-big-play-centered" data-cours-video
+         controls preload="metadata" playsinline aria-label="Video 3: Multiple regression">
+    <source src="https://mediaserver.unige.ch/proxy/322492/rStqbLsCQwoFeGwy.mp4?from_player=true" type="video/mp4">
+    <track kind="subtitles" src="assets/video/sous-titres/S6V3.fr.vtt" srclang="fr" label="Français">
+    <track kind="subtitles" src="assets/video/sous-titres/S6V3.en.vtt" srclang="en" label="English" default>
+    <p>Your browser cannot display this video. Use the link below.</p>
+  </video>
+  <div class="cours-video-erreur" role="status" hidden>
+    <p>The video could not be loaded. You can try again or open it using the link below.</p>
+    <button class="cours-video-reessayer" type="button">Try again</button>
+  </div>
+</div>
+```
+
+[Open video 3](https://mediaserver.unige.ch/proxy/322492/rStqbLsCQwoFeGwy.mp4?width=1920&height=1080&start=0).
+:::
+
+::: {.content-visible unless-format="html"}
+*Video 3: multiple regression. The video player and subtitles are available in the HTML version of the course.*
+:::
+
+## The influence of a second predictor
+
+So far, we have described the association between nitrogen input and emissions using a single line. But the plots also differ in other characteristics, particularly the rainfall they receive. We can therefore ask a new question: **how do emissions vary with nitrogen input when we compare plots receiving the same amount of rain?** To answer this, we will build a **multiple regression** model. Emissions remain our response, but we now have two predictors: nitrogen and rainfall.
+
+Before building this model, let us look at whether our two predictors are themselves related. Imagine that the plots receiving more nitrogen also receive more rain. In the simple model, we are then comparing plots that differ in both nitrogen input and rainfall. The slope may therefore reflect several associations at once. To understand this better, we will examine the nitrogen/rainfall scatter plot and calculate **Pearson's linear correlation coefficient**. First, though, let us take a moment to explain what this coefficient means.
+
+::: {.callout-important .s6-aside appearance="simple" icon=false title="An important aside: covariance, correlation and R²"}
+
+**Covariance: do the two variables vary together?** To understand the idea, compare each plot with the mean for each of the two variables. If its nitrogen input and rainfall are both above their respective means, both deviations are positive. If both are below their means, both deviations are negative. In either case, **the product of the deviations is positive**. However, if one is above its mean and the other below, the product is negative.
+
+**Covariance** summarises these products across all the observations. A positive covariance indicates that the two variables tend to vary in the same direction; a negative covariance indicates that they tend to vary in opposite directions. **But be careful with its magnitude:** it depends on the units used. Converting millimetres to metres changes the covariance, even though the relationship across our plots stays the same.
+
+**Pearson's correlation coefficient**, denoted by **$r$**, removes this dependence on units. We divide the covariance by the product of the standard deviations of the two variables:
+
+$$
+r = \frac{\operatorname{cov}(X,Y)}{\sigma_X\ \sigma_Y}
+$$
+
+If both variables have non-zero variation, this coefficient lies between **−1 and 1**. A value close to 1 indicates a strong **positive linear association**, while a value close to −1 indicates a strong **negative linear association**. A value close to zero indicates a **weak linear association**, but a curved relationship may still exist.
+
+**How does this relate to R² in the previous video?** In a **simple regression fitted by least squares, with an intercept**, R² is the square of Pearson's correlation between **the predictor and the response**, calculated using the same observations. In other words, $R^2=r^2$. Here, for nitrogen and emissions, $r\approx 0.773$, so $r^2\approx 0.597$: we recover the **59.7% of variation accounted for by the line**. Squaring removes the sign, so a decreasing relationship can have the same R² as an increasing one!
+
+**Be careful: we are not comparing the same variables!** The nitrogen/rainfall correlation calculated below tells us whether plots receiving more nitrogen also tend to receive more rain. It does not directly tell us about **emissions**: its square is not the R² of the model that explains them.
+
+In the multiple regression model, **R² measures the share of variation in emissions explained by nitrogen and rainfall together**. We therefore need to consider both predictors: looking only at the correlation between nitrogen and emissions is no longer enough.
+
+:::
+
+[]{#bloc-11}
+
+```{python}
+#| label: s6-correlation-predicteurs
+#| fig-alt: "Rainfall across agricultural plots against their nitrogen input."
+# Block 11: Relationship between the two predictors
+plt.figure(figsize=(7, 4))
+plt.scatter(mesures[colonne_x1], mesures[colonne_x2], alpha=0.7)
+plt.xlabel(etiquette_x1)
+plt.ylabel(etiquette_x2)
+plt.title("Rainfall against nitrogen input across agricultural plots")
+plt.tight_layout()
+plt.show()
+
+# Measure the linear association between the two predictors.
+correlation = mesures[colonne_x1].corr(mesures[colonne_x2])
+print("Correlation between predictors:", round(correlation, 3))
+```
+
+We obtain a correlation of about **0.67**: plots receiving more rain also tend to receive more nitrogen. This helps us understand why the slope in the simple model may change when we add rainfall. We are now trying to distinguish the association with nitrogen from the association with rainfall, even though these two variables already vary together in our data.
+
+If the predictors are very strongly related, separating their associations becomes difficult: this is the problem of **multicollinearity**. Imagine that nitrogen input is almost always higher in plots receiving more rain. We then have little information with which to compare different nitrogen inputs at the same rainfall level. The estimated coefficients may be highly uncertain, even if the model describes emissions fairly well overall. **However, be careful:** a correlation of 0.67 does not mean that we must remove a variable. We also need to examine the scatter plot, the precision of the coefficients and the question we want to answer.
+
+## Estimate the coefficients together
+
+How do we add rainfall to our equation? We keep an intercept and the nitrogen term, then add a coefficient multiplied by rainfall. The fitted relationship is therefore:
+
+$$
+\widehat{Y}=\widehat{\beta}_0+\widehat{\beta}_1\,\text{nitrogen}
++\widehat{\beta}_2\,\text{rainfall}.
+$$
+
+The intercept and the two slopes are estimated together. The interpretation of the slopes changes from the simple model: the nitrogen slope describes the average difference in emissions associated with one additional unit of nitrogen **at the same rainfall level**. The rainfall slope describes the difference associated with one additional millimetre **at the same nitrogen input**. This is what we mean here by “all else being equal”: we hold the other predictor included in the model constant. It does not mean that the plots really are identical in terms of soil, crops or farming practices!
+
+We have not added an **interaction** term between nitrogen and rainfall in this equation. The nitrogen slope therefore remains the same at every rainfall level: changing rainfall shifts the line up or down, but does not change its slope. This is an assumption of our model, not a property we have demonstrated for all plots.
+
+[]{#bloc-12}
+
+```{python}
+#| label: s6-modele-multiple
+# Block 12: Multiple regression
+# Describe the response using the two predictors, estimated together.
+formule_multiple = colonne_y + " ~ " + colonne_x1 + " + " + colonne_x2
+modele_multiple = ols(formule_multiple, data=mesures).fit()
+
+# Calculate the intervals and collect the results of the multiple model.
+intervalles_multiples = modele_multiple.conf_int(alpha=0.05)
+tableau_multiple = pd.DataFrame({
+    "Coefficient": modele_multiple.params,
+    "Standard error": modele_multiple.bse,
+    "95% CI lower": intervalles_multiples[0],
+    "95% CI upper": intervalles_multiples[1],
+    "p-value": modele_multiple.pvalues
+})
+display(tableau_multiple)
+```
+
+We obtain approximately **134.95** for the intercept, **2.44** for nitrogen and **0.488** for rainfall. To interpret the nitrogen slope, imagine two plots receiving the same rainfall, but differing in nitrogen input by 10 kg N/ha. The model predicts an average difference of **24.4 kg CO₂e/ha**, with a 95% confidence interval of about **14.5 to 34.3 kg CO₂e/ha**. For rainfall, we reverse the reasoning: at the same nitrogen input, an additional 100 mm corresponds to **48.8 kg CO₂e/ha** more on average, with an interval of about **25.4 to 72.3 kg CO₂e/ha**.
+
+**Pay attention to the units:** we cannot say that nitrogen is more important than rainfall simply because 2.44 is greater than 0.488. The first coefficient corresponds to an additional 1 kg N/ha, and the second to an additional 1 mm of rain: we are not comparing the same changes. As with the simple model, these results describe average associations without demonstrating a causal effect.
+
+## From a line to a plane
+
+How can we represent this model on a graph? With one predictor, we had two axes and a straight line. With two predictors, we need three axes: nitrogen, rainfall and emissions. The line becomes a **plane**, and each agricultural plot is still represented by a point. The height of the plane gives the fitted emissions for a particular combination of nitrogen and rainfall.
+
+The **residual** has the same meaning as before: observed emissions minus fitted emissions. On this graph, it is therefore the **vertical** difference, along the emissions axis, between the point and the plane. **Be careful:** we are not measuring the shortest distance to the plane, but the difference between two emission values.
+
+The animation moves from a 2D scatter plot to this 3D representation. To recover a line, imagine holding rainfall fixed: we then look at a slice through the plane, showing how emissions vary with nitrogen at that rainfall level. If we choose a different level, the line changes height but keeps the same slope, since there is no interaction in this model. We are therefore looking at **the same fitted model**, from different angles or at different rainfall levels.
+
+::: {.content-visible when-format="html"}
+<iframe class="session6-animation" src="assets/interactifs/regression-multiple-en.html" title="Explore the same regression plane in two and three dimensions" loading="lazy" style="width:100%;height:810px;border:1px solid #ccd6dc;border-radius:6px"></iframe>
+:::
+
+::: {.content-visible unless-format="html"}
+![The same multiple regression model shown in three dimensions and as a slice at a fixed rainfall level. Residuals are measured along the emissions axis.](assets/figures/regression-multiple-en.png){width=100%}
+:::
+
+## Compare what changes with a second predictor
+
+Let us return to our starting question: what does adding rainfall change in our description of emissions? To make this comparison, we look at the nitrogen slope, its confidence interval and R². We also keep track of the number of observations, because the models must be compared using the **same plots**.
+
+[]{#bloc-13}
+
+```{python}
+#| label: s6-comparaison-modeles
+# Block 13: Compare the models
+# Retrieve the confidence intervals from each model.
+ic_simple = modele_simple.conf_int()
+ic_multiple = modele_multiple.conf_int()
+
+# Compare the nitrogen slope, its uncertainty and R² using the same plots.
+comparaison_modeles = pd.DataFrame({
+    "n": [int(modele_simple.nobs), int(modele_multiple.nobs)],
+    "Slope of X1": [modele_simple.params[colonne_x1],
+                    modele_multiple.params[colonne_x1]],
+    "95% CI lower": [ic_simple.loc[colonne_x1, 0], ic_multiple.loc[colonne_x1, 0]],
+    "95% CI upper": [ic_simple.loc[colonne_x1, 1], ic_multiple.loc[colonne_x1, 1]],
+    "R²": [modele_simple.rsquared, modele_multiple.rsquared]
+}, index=["Simple", "Multiple"])
+display(comparaison_modeles.round(3))
+```
+
+The nitrogen slope changes from **3.83 to 2.44**. This does not mean that the first calculation was wrong: we are no longer answering exactly the same question. The simple model describes the association between nitrogen and emissions without accounting for rainfall, while the multiple model describes it **at the same rainfall level**. In the video, we consider whether rainfall acts as a **confounding variable**: part of the association we attributed to nitrogen might reflect differences in rainfall. The change in slope is consistent with this idea, but the observed correlations are not enough to demonstrate this causal mechanism.
+
+Meanwhile, R² increases from approximately **0.597 to 0.692**: we now account for about **69.2% of the variation in emissions**, compared with 59.7% before. But why does R² increase when we add a predictor? The model has an extra coefficient with which to fit the observations more closely. If the new predictor contributed nothing, the model could always reproduce the previous fit by setting its coefficient to zero. With least squares, an intercept and the same observations, the sum of squared residuals therefore cannot increase: **R² increases or stays the same**.
+
+**However, be careful:** describing our sample better does not necessarily mean predicting new observations better. An additional variable may mainly help the model follow particular features of these 60 plots that will not occur elsewhere: this is the risk of **overfitting**. Adding every available variable therefore does not automatically produce a better model. **Adjusted R²** takes the number of predictors into account and can decrease if the improvement in fit is too small. It provides additional information, but does not replace the research question or the reasoning behind our choice of variables.
+
+We also need to examine what the new model leaves unexplained. As with the simple model, we inspect the residuals: do they show curvature, a changing spread, or substantial departures from a normal distribution? Does the way the plots were selected support the assumption of independent errors? Adding rainfall does not, by itself, guarantee that these assumptions hold.
+
+In the video, we also consider adding moisture. But a plot receiving more rain is often wetter: these two predictors therefore provide similar information, which can make their coefficients more uncertain. If the confidence interval for the moisture coefficient includes zero, this means that a zero association remains compatible with the data and the model assumptions. **It does not prove that moisture has no relationship with emissions!** Nor is it enough to decide to remove the variable: we need to consider the other predictors, the precision available and what we are trying to understand.
+
+Finally, comparisons must always use the same observations. Imagine that moisture is recorded for only 40 of our 60 plots. To isolate what adding it changes in the fit, we would need to compare both models on those same 40 plots. Otherwise, we would not know whether the results changed because we added moisture or simply because we were no longer studying the same sample.
+
+# Connect the model to the research question
+
+To choose a model, we should therefore start by clarifying what we want to do: describe an association, predict a new value or understand a mechanism? The choice of response and predictors depends on that question and on what the variables mean. A small p-value is not enough to justify the choice, and the response itself does not need to follow a normal distribution.
+
+Our interpretation should bring together the research question, the coefficients and their units, their uncertainty, and the examination of residuals. If a relationship is weak or the model describes the data poorly, that is not necessarily a failure: it also tells us what our sample does, and does not, allow us to conclude.
+
+# Your questions about this session {#questions-session-06}
+
+If a concept is still unclear, if you would like to explore an example further, or if you have any other question, you can post it in the SpeakUp space below, anonymously or under your name. Take some time to read other students' questions and vote for those whose answers would help you. Ranking questions by votes helps us identify what matters most to the group. We will answer some questions directly on the platform and discuss others at the next in-person session.
+
+This space is shared by the French and English versions of the course. If your question concerns code, please specify the programming language and the example you are referring to.
+
+::: {.content-visible when-format="html"}
+<iframe class="speakup-room" src="https://web.speakup.info/room/join/89385?theme=UniGE&amp;lang=en" title="SpeakUp: questions and votes for session 6, room 89385" loading="lazy" style="display:block;width:100%;height:clamp(480px,80vh,760px);border:1px solid #ccd6dc;border-radius:6px"></iframe>
+
+If the room does not appear on this page, use the link below.
+:::
+
+[Open the SpeakUp room for session 6](https://web.speakup.info/room/join/89385?theme=UniGE&lang=en){target="_blank" rel="noopener"}. **Room code: 89385.**

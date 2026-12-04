@@ -1,0 +1,26 @@
+@import url("https://fonts.googleapis.com/css2?family=Source+Sans+Pro:wght@300;400;700&display=swap");
+:root{color-scheme:light;--ink:#24313a;--muted:#675a63;--wine:#772f3a;--blue:#286481;--line:#d6cbd0;--pale:#faf5f4;--white:#fff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--white);color:var(--ink);font:16px/1.45 "Source Sans Pro", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol"}
+main{max-width:1000px;margin:auto;padding:16px 18px 12px}
+h1{font:600 25px/1.2 "Source Sans Pro", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol";color:#173f52;margin:0 0 5px}
+p{margin:8px 0}.intro{color:var(--muted);margin-bottom:14px}
+.views{display:flex;flex-wrap:wrap;gap:8px}
+button{font:inherit;min-height:44px;padding:8px 14px;background:var(--white);border:1px solid #bba1aa;border-radius:6px;color:var(--wine);cursor:pointer}
+button:hover{background:var(--pale)}button[aria-pressed=true]{background:var(--wine);color:var(--white);border-color:var(--wine)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+figure{margin:10px 0 12px}.drawing{position:relative;width:100%;height:425px}canvas{display:block;width:100%;height:100%;border-radius:5px}
+.legend{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;font-size:13px;color:var(--muted);margin-top:6px}
+.legend>span{display:inline-flex;align-items:center;gap:6px}.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--blue)}
+.gradient{display:inline-block;width:65px;height:8px;background:linear-gradient(90deg,#286481,#a2444f);border-radius:4px}.slice-line{width:22px;height:3px;background:var(--wine);display:inline-block}
+.rain-control{border-top:1px solid var(--line);padding-top:10px}.rain-control label{font-weight:600;display:block}output{font-variant-numeric:tabular-nums}
+input[type=range]{display:block;width:100%;min-height:36px;accent-color:var(--wine);margin:0}
+.equation{font-size:14px;color:var(--ink);font-variant-numeric:tabular-nums;margin:1px 0 8px}
+.extra-controls{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:flex-start;font-size:14px}.check{display:flex;align-items:center;gap:7px;min-height:36px}.check:has(input:disabled){color:#82787c}input[type=checkbox]{width:17px;height:17px;accent-color:var(--wine)}
+.orientation{flex:1;min-width:210px;padding-top:8px}.orientation label{display:block}.orientation input{max-width:450px}
+.view-note{background:var(--pale);border:1px solid var(--line);border-radius:5px;padding:10px 12px;font-size:14px;min-height:59px;margin-top:10px}
+.footnote{font-size:12px;color:var(--muted);margin:8px 0 0}
+.point-info{position:absolute;max-width:240px;padding:8px 10px;border:1px solid var(--line);border-radius:4px;background:rgba(255,255,255,.97);font-size:12px;line-height:1.45;pointer-events:none;box-shadow:0 2px 8px #2b142015;z-index:2}
+[hidden]{display:none!important}
+@media(max-width:500px){main{padding:12px 10px}h1{font-size:22px}.intro{font-size:14px}.drawing{height:350px}.views{gap:6px}button{font-size:14px;padding:8px 10px;flex:1 1 auto}.legend{font-size:12px;gap:6px 12px}.extra-controls{gap:0}.view-note{min-height:0}.equation{font-size:13px}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
