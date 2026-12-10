@@ -1,0 +1,337 @@
+---
+title: "Session 6 - Practical: simple and multiple regression"
+output: html_document
+lang: en
+---
+
+# Session 6 - Practical: simple and multiple regression
+
+Use the dataset for your specialisation that you worked with in practicals 2 to 5. In this session, we will study **simple and multiple linear regression**. We will begin by describing a relationship with a straight line, then examine the differences between that line and the observations. We will then use the model to make two predictions, before looking at what changes when we add a second predictor.
+
+You may submit this work individually or in pairs. We strongly encourage you to work together to discuss your choices and mistakes!
+
+This practical has six parts. In each part, the code blocks to copy from the course are identified by their **number and title**. Paste them into the spaces provided, keep the comment containing the block title, and make the requested changes. Run the code blocks in order: later blocks use the variables and results created in earlier ones.
+
+## Getting started
+
+Save the document in a new working folder and rename it `Session6_SURNAME_Firstname.Rmd`. If you are working in a pair, include both names. Place your `data` folder from practical 2 in the same folder, alongside the document.
+
+The [five CSV files for the practical](https://flo-unige.github.io/analyse-donnees-statistiques/donnees/index-en.html) are the same as those used in the previous session. Each file describes 195 countries, with one row per country, for 2021 or 2022.
+
+| Dataset | File in `data/` |
+|---|---|
+| Ecological and social transition | `transition_ecologique_sociale_2021.csv` |
+| Energy | `energie_2021.csv` |
+| Climate impact | `impact_climatique_2021.csv` |
+| Water | `eau_2022.csv` |
+| Biodiversity | `biodiversite_2022.csv` |
+
+**First name, surname, group:** to be completed  
+**Submission date:** to be completed
+
+Open the [Session 6 R course](https://flo-unige.github.io/analyse-donnees-statistiques/cours/session-06/index-en-r.html). The block numbers below refer to this page.
+
+Open the `.Rmd` file in RStudio. To work in the correct folder, choose **Session > Set Working Directory > To Source File Location**. You can run the code blocks using the green triangles and write your answers in the spaces provided, outside the code blocks.
+
+## A. Returning to your question
+
+Look back at what you observed in previous practicals, particularly practical 3. What question did you investigate, and what did your plots show? Base your choices on your own observations: the aim is not to find a clear relationship at all costs. If the model describes your data poorly, or if the association remains uncertain, these are also results worth explaining.
+
+Choose **three distinct quantitative variables**: the variable you want to describe, called the **response Y**, a first **predictor X1**, and a second **predictor X2** that might provide useful information. We will use X2 in part E, but we choose it now so that we can keep the same countries when comparing the two models.
+
+To make your choice, revisit the definitions and units you have studied since practical 2. You may reuse variables from practicals 3, 4 or 5 if they help answer your question. Your choice of variables should be guided by your question, rather than by a nearly normal distribution or a small p-value.
+
+**Questions:** What question would you like to investigate? What did your plots from practical 3 tell you? Why do you think X2 could help you explore this question further? Answer these questions, then complete the table below.
+
+**Your answer:** ...
+
+| Role | Column name | Definition and unit |
+|---|---|---|
+| Response Y | ... | ... |
+| Predictor X1 | ... | ... |
+| Predictor X2 | ... | ... |
+
+Copy **block 1, "Prepare the data"**, then adapt the CSV file path, the three column names and the three labels, including their units. Keep the names `donnees`, `mesures`, `colonne_y`, `colonne_x1` and `colonne_x2`, as later blocks use them again.
+
+```{r tp6-01}
+# Block 1: Prepare the data
+# Paste and adapt the code here.
+```
+
+**Questions:** How many countries are included in the analysis, and how many are excluded? Why do we require all three variables to be available now, even though the first model will use only X1, not X2, to describe Y?
+
+**Your answer:** ...
+
+## B. Fitting a straight line
+
+Before drawing the plot, what relationship do you expect to see between X1 and Y? Write your expectation in one sentence. Then copy **block 2, "Scatter plot"**, and adapt the title to your question.
+
+**Your answer before plotting:** ...
+
+```{r tp6-02}
+# Block 2: Scatter plot
+# Paste and adapt the code here.
+```
+
+**Questions:** What does the scatter plot show: an overall trend, a curve, countries far from the others, or no clear pattern? Does a straight line seem suitable for summarising this relationship?
+
+**Your answer:** ...
+
+We will now fit a straight line to these observations. Copy **block 3, "Simple regression"**, followed by **block 4, "Fitted line"**. In block 3, replace the text "Nitrogen slope" with a label that matches your predictor. In block 4, adapt the plot title. The rest of these two blocks uses the variable names defined in part A.
+
+If the displayed slope is zero, check that this is not simply due to rounding. To do this, increase the number of decimal places in `round(..., 2)`, or display the coefficient without rounding it before interpreting it.
+
+```{r tp6-03}
+# Block 3: Simple regression
+# Paste and adapt the code here.
+```
+
+```{r tp6-04}
+# Block 4: Fitted line
+# Paste and adapt the code here.
+```
+
+**Questions:** Write the equation of your line using the estimated coefficients. How do you interpret the slope, taking the units of your variables into account? Also note the value of the intercept; we will return to its meaning in part D.
+
+**Your answer:** ...
+
+## C. Reading the results
+
+The line does not pass exactly through every point, so let us now look at what this difference means for a country. Copy **block 5, "Residuals"**, then make the following changes:
+
+- Replace `mesures$parcelle` with `mesures$country_name`.
+- Replace the labels `"Plot"`, `"Observed emissions"` and `"Fitted emissions"` with `"Country"`, `"Observed value"` and `"Fitted value"`.
+
+In the course, the last line displays the results for agricultural plot P15. As this plot is not part of your dataset, replace that line with `head(resultats, 5)`. This will display the results for the first five countries included in the analysis.
+
+The course block rounds the values shown in this table. Keep this rounding in mind when calculating a residual from the displayed values.
+
+```{r tp6-05}
+# Block 5: Residuals
+# Paste and adapt the code here.
+```
+
+**Questions:** Choose a country from this table and calculate its residual by subtracting the fitted value from the observed value. What does the sign of the result mean? Is the point for this country above or below the line? Also specify the unit of the residual.
+
+**Your answer:** ...
+
+Next, copy **block 6, "Coefficient of determination"**, followed by **block 7, "Standard errors, confidence intervals and p-values"**. Make sure you keep `modele <- modele_simple`.
+
+```{r tp6-06}
+# Block 6: Coefficient of determination
+# Paste and adapt the code here.
+```
+
+```{r tp6-07}
+# Block 7: Standard errors, confidence intervals and p-values
+# Paste and adapt the code here.
+```
+
+**Questions:**
+
+- What proportion of the variation in Y does the model account for among the countries studied? How does this R² relate to what you see in the scatter plot?
+- Report the standard error, 95% confidence interval and p-value for the slope. What do these three results tell you about the uncertainty in the estimated slope? State the hypothesis tested by the p-value and interpret the confidence interval using the units of your variables.
+
+**Your answer:** ...
+
+## D. Examining limitations and predictions
+
+### Examining the residuals
+
+We now have a fitted line and numerical results. But does this line describe the relationship adequately? To discuss this, let us look at how the residuals are distributed.
+
+Copy **block 8, "Residual diagnostics"**, keeping `modele <- modele_simple`, followed by **block 9, "QQ plot of residuals"**.
+
+In the first plot, each point still represents a country, but **the axes have changed**: the horizontal axis shows the model's fitted value, and the vertical axis shows that country's residual. We are therefore looking at the differences from the line against the values it predicts, rather than Y against X1.
+
+```{r tp6-08}
+# Block 8: Residual diagnostics
+# Paste and adapt the code here.
+```
+
+```{r tp6-09}
+# Block 9: QQ plot of residuals
+# Paste and adapt the code here.
+```
+
+**Questions:**
+
+- Are the residuals scattered around zero without a clear pattern? Do you see a curve, a change in spread, or unusual points? Explain what this suggests about the fitted line and the reliability of the confidence intervals and tests.
+- What does the QQ plot show, particularly at its ends? Which assumption are we examining with this plot?
+- Also consider whether the observations are independent. Could nearby countries, or countries that share certain characteristics, be related in ways that these plots do not reveal?
+
+Do not remove a country simply because it is far from the others. If its value surprises you, revisit the definition of the indicator and the checks you carried out in previous practicals. Even if the model is not entirely suitable for one reason or another, continue the exercise, making sure you explain the limitations of your conclusions.
+
+**Your answer:** ...
+
+### Predicting when X1 = 0
+
+A straight line lets us calculate a value of Y for any value of X1, but this does not mean that every prediction makes sense for your data. We will compare two situations using the **simple regression model** from part B, taking into account the limitations you have just identified.
+
+We will start by calculating this prediction from the equation of your line. To do so, you will complete a short R function, then reuse it for both predictions.
+
+**Remember the first session:** a function groups instructions that we can use repeatedly, giving it different values each time. Here, our function will take **three inputs (arguments)**: the value of X1 for which to make a prediction, the intercept and the slope of the line. It should return the value of Y predicted by this line.
+
+The first two lines below retrieve the model coefficients. Using the equation you wrote in part B, replace the `...` with a `return(...)` statement, placing the calculation inside the parentheses. `return()` gives us back the result when we call the function.
+
+```{r tp6-10}
+# Retrieve the coefficients estimated by the simple regression model.
+constante <- coef(modele_simple)["(Intercept)"]
+pente <- coef(modele_simple)[colonne_x1]
+
+predire_droite <- function(valeur_x, constante, pente) {
+  # Complete this to return the value predicted by the line:
+  ...
+}
+```
+
+Let us now use your function for **X1 = 0**. In the next block, replace the `...` with a call to `predire_droite`, supplying the three required inputs.
+
+The last few lines calculate the same prediction using the method from the course. Compare the two results: they should match, apart from any rounding differences. If they do not, check the calculation in your function and the order of the arguments you supplied.
+
+```{r tp6-11}
+# Calculate the prediction using your function.
+valeur_x <- 0
+prediction_manuelle <- ...
+
+cat(etiquette_y, ":", round(prediction_manuelle, 2), "\n")
+
+# Check the result using the method from the course.
+nouveau_pays <- data.frame(valeur = valeur_x)
+names(nouveau_pays) <- colonne_x1
+prediction_modele <- predict(modele_simple, newdata = nouveau_pays)[1]
+
+cat("Check using the model:", round(prediction_modele, 2), "\n")
+```
+
+We now have a prediction. Let us check whether the chosen value of X1 lies within the range of the data used to fit the line.
+
+Complete the condition after **`if`** to check whether `valeur_x` lies between `minimum_x1` and `maximum_x1`, **including both endpoints**. R will display the first message if this condition is true, and the second otherwise.
+
+**Hint:** Use the comparison operator `<=` and the logical operator `&&` to combine the two comparisons.
+
+```{r tp6-12}
+# Find the observed limits of X1.
+minimum_x1 <- min(mesures[[colonne_x1]])
+maximum_x1 <- max(mesures[[colonne_x1]])
+
+cat("Observed range of X1:", minimum_x1, "to", maximum_x1, "\n")
+
+# Complete the condition before running the block:
+if (...) {
+  print("Within the observed range")
+} else {
+  print("Extrapolation")
+}
+```
+
+**Note:** this message only tells us where the chosen value lies relative to the data. It does not tell us whether the prediction is reliable: we must still consider the shape of the relationship and the limitations identified earlier.
+
+**Questions:**
+
+- What value does the model predict, and in what unit? How does this value relate to the intercept of your line? What would X1 = 0 mean in practical terms for your indicator?
+- Compare 0 with the minimum and maximum of X1 in `mesures`. Does this value fall within the range covered by the countries used to fit the line? Does this prediction seem justified, and is the resulting value plausible for Y?
+
+**Your answer:** ...
+
+When the chosen value lies outside the observed range, we call this **extrapolation**: we extend the relationship beyond the data used to fit it. Predicting for X1 = 0 is therefore not automatically extrapolation: it depends on your variable and the countries included. If 0 lies within the observed range, also give an example of a value outside it, without repeating the calculation.
+
+### Predicting for a value present in the data
+
+Now choose a country from those displayed in the `resultats` table in part C. Find its value of X1 in `mesures`. For example, you can display `head(mesures[, c("country_name", colonne_x1, colonne_y)], 5)`. Make sure you choose a country that was included when fitting the model.
+
+We will now use the same function for your chosen country. Replace the first `...` with its value of X1, without rounding it, then write the call to `predire_droite` on the next line. The function has already been defined, so you can use it directly with this new value.
+
+Also copy your completed `if/else` condition into this block to check where this value lies relative to the observed range. Keep both predictions and their messages in the document so that you can compare them.
+
+```{r tp6-13}
+# Enter the value of X1 for your chosen country:
+valeur_x <- ...
+
+# Call the function with this new value.
+prediction_manuelle <- ...
+
+cat(etiquette_y, ":", round(prediction_manuelle, 2), "\n")
+
+# Copy your completed if/else condition here:
+```
+
+**Questions:**
+
+- Which country and value of X1 did you choose? Interpret the predicted value in its unit and compare it with the value of Y actually observed for this country. How does this relate to its residual?
+- Is this prediction an extrapolation? Your chosen country was already used to fit the line. If the prediction is close to its observed value, does this guarantee a reliable prediction for a new country with the same value of X1?
+
+**Your answer:** ...
+
+## E. Adding a second predictor
+
+### Looking at the two predictors together
+
+Let us return to X2, which you chose in part A. Before adding it to the model, let us see whether it is itself related to X1. Copy **block 11, "Relationship between the two predictors"**, to draw their scatter plot and calculate their correlation, using the countries in `mesures`.
+
+```{r tp6-14}
+# Block 11: Relationship between the two predictors
+# Paste and adapt the code here.
+```
+
+**Questions:** Using the scatter plot, the correlation coefficient and the definitions of the indicators, how would you describe the relationship between X1 and X2? Do these two predictors provide similar information? Explain your decision to keep X2 or choose another variable.
+
+**Your answer:** ...
+
+If you change X2, return to part A to update its column name and label. Then rerun parts A to D, followed by block 11. **Why do we need to start again?** The new variable may have missing values for different countries. The countries included may therefore change, and the simple regression model must be fitted again using those same countries to allow a comparison.
+
+### Fitting and comparing the models
+
+Copy **block 12, "Multiple regression"**. We keep the same response Y and the same `mesures` table as in the simple regression model. The difference is that we now use X1 and X2 together to describe Y.
+
+```{r tp6-15}
+# Block 12: Multiple regression
+# Paste and adapt the code here.
+```
+
+**Questions:** Write the equation you obtain. Interpret each of the two predictor coefficients and its confidence interval, including the relevant units. For each coefficient, specify which other variable is held constant. Why is comparing the values of the two coefficients not enough to decide which predictor is more important?
+
+**Your answer:** ...
+
+Copy **block 13, "Compare the models"**. Check the number of countries shown for each model and make sure both models use the same `mesures` table. If rounding to three decimal places hides small values, increase the number of decimal places in `round(comparaison_modeles, 3)` or remove this rounding.
+
+```{r tp6-16}
+# Block 13: Compare the models
+# Paste and adapt the code here.
+```
+
+**Questions:** When you add X2, how do the slope of X1, its confidence interval and the model's R² change? How do these changes relate to the relationship between X1 and X2? Why is an increase in R² not enough to justify adding X2?
+
+**Your answer:** ...
+
+### Returning to the residuals
+
+Finally, let us revisit the residual diagnostics, this time for the multiple regression model. Copy **blocks 8 and 9** into the next two blocks. In block 8, replace `modele <- modele_simple` with `modele <- modele_multiple`. Block 9 will then use the residuals from that same model.
+
+```{r tp6-17}
+# Block 8: Residual diagnostics for the multiple regression model
+# Paste block 8 here, then select modele_multiple.
+```
+
+```{r tp6-18}
+# Block 9: QQ plot of residuals for the multiple regression model
+# Paste block 9 here.
+```
+
+**Questions:** Do you see the same difficulties as in part D? What does X2 contribute to answering your question, and what limitations remain? Use the coefficients, their uncertainty and the diagnostic plots to answer. Do not rely on a p-value alone!
+
+**Your answer:** ...
+
+## F. Conclusion
+
+Write a short summary answering your original question. Introduce the dataset, the year and the number of countries studied. Then select one or two results, specifying their units and uncertainty. Explain how adding X2 changes your interpretation and whether it seems useful for answering your question.
+
+Also discuss the limitations identified in your data and diagnostics. You may conclude that your models do not provide a clear answer to the question: what matters is explaining why, based on your results.
+
+What do you take away from this analysis? What additional information or data would help you explore the question further?
+
+**Your summary:** ...
+
+## Work to submit
+
+Before submitting your work, restart R, then use **Knit** to run all the code blocks in order and generate the HTML document. This checks that the code works without relying on an earlier attempt. Then save your **completed `.Rmd` file, including your answers and code**. This is the file you must submit on [Moodle](https://moodle.unige.ch/course/view.php?id=21845). Keep the HTML file to review your results.
