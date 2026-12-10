@@ -1,0 +1,569 @@
+---
+title: "Statistiques prédictives 2 : méthodes de régression avancées"
+subtitle: "LMR, GLM, GAM, BRT et RF avec les données par pays"
+author: "Support pédagogique pour le cours d’Anthony Lehmann"
+lang: fr
+format:
+  html:
+    theme: cosmo
+    toc: true
+    toc-depth: 3
+    number-sections: true
+    smooth-scroll: true
+    code-fold: false
+    code-tools: false
+    embed-resources: false
+execute:
+  echo: true
+  warning: true
+  message: false
+  cache: false
+---
+```{=html}
+<div class="course-choices">
+<nav class="course-language" aria-label="Langue du cours"><span aria-current="page" lang="fr">Français</span><a href="index-en-r.html" lang="en">English</a></nav>
+<nav class="course-code" aria-label="Langage des exemples"><a href="index.html">Python</a><span aria-current="page">R</span></nav>
+</div>
+```
+
+
+# Objectifs et organisation
+
+Comme vu lors du chapitre précédent, la régression modélise une réponse $Y$ à partir de prédicteurs $X$ ; la relation peut être linéaire, non linéaire ou comporter des interactions. Nous cherchons à comprendre les formes des modèles et à évaluer leur capacité de généralisation.
+
+À la fin de la séance, vous devriez pouvoir :
+
+- choisir une famille de distribution et une fonction de lien adaptées à la réponse ;
+- ajuster une régression linéaire multiple (LMR), un GLM et un GAM ;
+- distinguer les arbres boostés (BRT) et la forêt aléatoire (RF) ;
+- interpréter des courbes et surfaces de réponse avec leurs limites ;
+- comparer les modèles sur les mêmes observations laissées hors ajustement.
+
+Les données par pays servent de fil conducteur.
+
+# Préparation et données
+
+## Installer les outils
+
+```{r}
+#| label: installation
+#| eval: false
+install.packages(c("knitr", "ggplot2", "readxl", "mgcv", "gbm", "ranger", "lme4"))
+```
+
+```{r}
+#| label: configuration
+packages <- c("knitr", "ggplot2", "readxl", "mgcv", "gbm", "ranger", "lme4")
+absents <- packages[!vapply(packages, requireNamespace, logical(1), quietly = TRUE)]
+if (length(absents)) stop("Installer : ", paste(absents, collapse = ", "))
+library(ggplot2)
+library(mgcv) # Rend aussi la fonction s() disponible dans les formules.
+theme_set(theme_minimal(base_size = 13))
+options(digits = 4)
+set.seed(2026)
+
+```
+
+## Lire le classeur
+
+Dans cette session, nous utiliserons le jeu de données [data 2025.xlsx](data/data%202025.xlsx). La feuille `clean` est utilisée, avec conversion explicite des codes d’erreur en valeurs manquantes. Les dates et sources des indicateurs figurent dans `legend` : tous ne datent pas nécessairement de 2025.
+
+```{r}
+#| label: importation
+chemin <- file.path("data", "data 2025.xlsx")
+pays <- as.data.frame(readxl::read_excel(chemin, sheet = "clean"))
+pays$region <- factor(pays$region)
+summary(pays)
+```
+
+Nous utilisons `lex` (espérance de vie, années), `gdp_pcap` (PIB par habitant, unité selon la légende), `PA_land` (surface terrestre protégée, %) et `prec` (précipitations annuelles, unité selon la légende). Les variables ont été choisies pour enseigner la modélisation ; il ne s’agit pas d’un modèle causal ou exhaustif de la longévité.
+
+```{r}
+#| label: donnees-modele
+names(pays)
+variables <- c("lex", "gdp_pcap", "co2", "pop", "prec")
+knitr::kable(data.frame(variable = variables,
+  manquantes = vapply(pays[variables], function(x) sum(is.na(x)), integer(1))))
+complet <- complete.cases(pays[variables])
+valides <- complet & with(pays, gdp_pcap > 0 & lex > 0 & pop >= 0 & co2 >= 0 & area_km2>=1000 & prec > 0)
+valides[is.na(valides)] <- FALSE
+d <- pays[valides, ]
+d$log_gdp <- log10(d$gdp_pcap)
+d$log_pop_dens<-log10(d$pop/d$area_km2)
+d$log_co2_hab<-log10(d$co2/d$pop)
+# Changement d’unité de mm en m de précipitation annuelle
+d$prec_1000 <- d$prec / 1000
+stopifnot(nrow(d) >= 60, all(is.finite(d$log_gdp)))
+knitr::kable(data.frame(pays_initial = nrow(pays), retenus = nrow(d),
+                        exclus = nrow(pays) - nrow(d)))
+knitr::kable(head(d[c("name", "region", "lex", "log_gdp", "PA_land", "prec_1000","log_co2_hab","log_pop_dens")]))
+
+print(summary(d))
+```
+
+::: {.callout-important title="Cible, indépendance et causalité"}
+Chaque pays a le même poids. Prédire une moyenne nationale ne revient pas à prédire la longévité d’un individu. Les pays ne sont pas un échantillon aléatoire indépendant : voisinages, histoire et systèmes de mesure peuvent créer des dépendances. Les validations aléatoires proposées évaluent surtout l’interpolation parmi des pays comparables. Elles ne démontrent ni causalité, ni transfert à une nouvelle époque ou région.
+:::
+
+# Explorer avant d’ajuster
+
+## Distribution de Y et formes des relations
+
+```{=html}
+<div class="cours-video">
+  <video id="video-s7-1" class="video-js vjs-big-play-centered" data-cours-video data-media-file="session_7_distributions.mp4" controls preload="metadata" playsinline aria-label="Distributions et choix des modèles">
+    <source src="https://mediaserver.unige.ch/proxy/323155/8cR5MLT7s6jypFyF.mp4?from_player=true" type="video/mp4">
+    <track kind="subtitles" src="assets/video/sous-titres/session_7_distributions.fr.vtt" srclang="fr" label="Français" default>
+    <track kind="subtitles" src="assets/video/sous-titres/session_7_distributions.en.vtt" srclang="en" label="English">
+  </video>
+  <div class="cours-video-erreur" role="status" hidden><p>La vidéo n'a pas pu être chargée.</p><button class="cours-video-reessayer">Réessayer</button></div>
+</div>
+<p class="s7-video-links"><a href="https://mediaserver.unige.ch/proxy/323155/8cR5MLT7s6jypFyF.mp4?width=1920&height=1080&start=0">Ouvrir la vidéo</a></p>
+```
+
+```{r}
+#| label: exploration
+#| fig-width: 9
+#| fig-height: 5
+ggplot(d, aes(lex)) + geom_histogram(bins = 20, fill = "#397CA4", color = "white") +
+  labs(x = "Espérance de vie (années)", y = "Nombre de pays")
+long <- rbind(
+  data.frame(lex = d$lex, x = d$log_gdp, variable = "log10 PIB par habitant"),
+  data.frame(lex = d$lex, x = d$log_pop_dens, variable = "log10 Densité Pop (Hab)"),
+  data.frame(lex = d$lex, x = d$prec_1000, variable = "Précipitations / 1000"),
+  data.frame(lex = d$lex, x = d$log_co2_hab, variable = "log 10 Emmission de CO2/Hab"))
+ggplot(long, aes(x, lex)) + geom_point(alpha = .55) +
+  geom_smooth(method = "loess", formula = y ~ x, se = FALSE, color = "#BB5034") +
+  facet_wrap(~ variable, scales = "free_x") +
+  labs(x = NULL, y = "Espérance de vie (années)")
+```
+
+Le lissage exploratoire aide à envisager des formes, sans constituer un test de causalité. La distribution marginale de $Y$ seule ne détermine pas le modèle : ce sont aussi son support, sa moyenne conditionnelle et sa variabilité conditionnelle qui comptent.
+
+| Réponse | Famille possible | Lien fréquent | Exemple |
+|----|----|----|----|
+| Continue, erreurs à variance stable | Gaussienne | Identité | LMR de `lex` |
+| Continue strictement positive, variance croissant avec la moyenne | Gamma | Log | Exemple GLM de `lex`, à critiquer |
+| Succès sur un nombre d’essais | Binomiale | Logit | GLM |
+| Comptage | Poisson | Log | Nombre d’événements, si moyenne et variance compatibles |
+
+Un pourcentage seul ne fournit pas les nombres de succès et d’essais d’un modèle binomial. Le nombre d’espèces menacées n’est pas disponible ici. On évitera de transformer arbitrairement ces pourcentages en comptages.
+
+## Corrélation et colinéarité
+
+```{r}
+#| label: colinearite
+X <- d[c("log_gdp", "PA_land", "prec_1000","log_co2_hab","log_pop_dens")]
+cor(X)
+pairs(X, pch = 19, col = "#397CA480")
+# VIF pour ces prédicteurs numériques, sans interaction.
+vif_numerique <- function(z) {
+  setNames(vapply(names(z), function(v) {
+    f <- reformulate(setdiff(names(z), v), response = v)
+    1 / (1 - summary(lm(f, data = z))$r.squared)
+  }, numeric(1)), names(z))
+}
+print(vif_numerique(X))
+```
+
+Le VIF quantifie l’inflation de variance des coefficients due à la colinéarité. Un seuil universel ne remplace pas l’examen des variables et de la question. Des prédicteurs corrélés compliquent aussi l’interprétation des importances et des courbes des modèles d’arbres.
+
+# Régression linéaire multiple (LMR)
+
+```{=html}
+<div class="cours-video">
+  <video id="video-s7-2" class="video-js vjs-big-play-centered" data-cours-video data-media-file="session_7_LMR.mp4" controls preload="metadata" playsinline aria-label="Régression linéaire multiple">
+    <source src="https://mediaserver.unige.ch/proxy/323158/VaCi8Nlgw7sTs6aM.mp4?from_player=true" type="video/mp4">
+    <track kind="subtitles" src="assets/video/sous-titres/session_7_LMR.fr.vtt" srclang="fr" label="Français" default>
+    <track kind="subtitles" src="assets/video/sous-titres/session_7_LMR.en.vtt" srclang="en" label="English">
+  </video>
+  <div class="cours-video-erreur" role="status" hidden><p>La vidéo n'a pas pu être chargée.</p><button class="cours-video-reessayer">Réessayer</button></div>
+</div>
+<p class="s7-video-links"><a href="https://mediaserver.unige.ch/proxy/323158/VaCi8Nlgw7sTs6aM.mp4?width=1920&height=1080&start=0">Ouvrir la vidéo</a></p>
+```
+
+## Un plan dans l’espace des prédicteurs
+
+$$E(Y\mid X)=\beta_0+\beta_1\log_{10}(PIB)+\beta_2 PA+\beta_3 P.$$
+
+Le modèle est linéaire en ses coefficients. La transformation du PIB est définie avant les ajustements. Une augmentation de 1 sur l’échelle `log_gdp` correspond à multiplier le PIB par habitant par 10. L’additivité signifie que l’effet d’un prédicteur ne varie pas avec les autres dans cette formule.
+
+```{r}
+#| label: lmr
+formule <- lex ~ log_gdp + PA_land + prec_1000 + +log_co2_hab + log_pop_dens
+m_lm <- lm(formule, data = d)
+summary(m_lm)
+# sélection stepwise
+m_lm_step<-step(m_lm)
+summary(m_lm_step)
+confint(m_lm_step)
+```
+
+::: {.callout-note title="Précision par rapport au support"}
+L’inférence gaussienne classique suppose la normalité des erreurs conditionnelles, et non obligatoirement celle de la variable $Y$ prise dans son ensemble. Un modèle linéaire peut aussi inclure des interactions ou des polynômes : sa surface n’est alors plus nécessairement un plan.
+:::
+
+## Diagnostiquer le modèle
+
+```{r}
+#| label: diagnostic-lm
+#| fig-width: 9
+#| fig-height: 8
+ancien <- par(mfrow = c(2, 2))
+plot(m_lm_step)
+par(ancien)
+influence <- data.frame(pays = d$name, Cook = cooks.distance(m_lm_step),
+                         levier = hatvalues(m_lm_step))
+knitr::kable(head(influence[order(-influence$Cook), ], 8), digits = 3)
+```
+
+Rechercher une courbure résiduelle, une variance changeante, des écarts aux queues du QQ-plot et des pays influents. Une valeur influente doit être vérifiée et faire l’objet d’une analyse de sensibilité ; elle ne doit pas être supprimée automatiquement.
+
+# GLM : distribution et fonction de lien
+
+```{=html}
+<div class="cours-video">
+  <video id="video-s7-3" class="video-js vjs-big-play-centered" data-cours-video data-media-file="session_7_GLM.mp4" controls preload="metadata" playsinline aria-label="Modèles linéaires généralisés">
+    <source src="https://mediaserver.unige.ch/proxy/323157/zu4daCL7F4XPceJy.mp4?from_player=true" type="video/mp4">
+    <track kind="subtitles" src="assets/video/sous-titres/session_7_GLM.fr.vtt" srclang="fr" label="Français" default>
+    <track kind="subtitles" src="assets/video/sous-titres/session_7_GLM.en.vtt" srclang="en" label="English">
+  </video>
+  <div class="cours-video-erreur" role="status" hidden><p>La vidéo n'a pas pu être chargée.</p><button class="cours-video-reessayer">Réessayer</button></div>
+</div>
+<p class="s7-video-links"><a href="https://mediaserver.unige.ch/proxy/323157/zu4daCL7F4XPceJy.mp4?width=1920&height=1080&start=0">Ouvrir la vidéo</a></p>
+```
+
+## La moyenne conditionnelle sur une autre échelle
+
+Un GLM associe une famille de distribution, une relation moyenne–variance et un lien : $g(\mu)=X\beta$. La fonction de lien transforme la **moyenne conditionnelle**, elle ne correspond pas à transformer simplement toutes les valeurs observées de $Y$ avant une régression ordinaire.
+
+Pour comparer une autre structure au même problème, nous illustrons un GLM Gamma à lien log :
+
+$$\log E(Y\mid X)=X\beta,\qquad Var(Y\mid X)=\phi\mu^2.$$
+
+`lex` est strictement positive, ce qui rend ce modèle calculable. Le choix Gamma reste une hypothèse à discuter : les espérances de vie n’ont pas nécessairement un coefficient de variation conditionnel constant. La positivité seule ne le justifie pas.
+
+```{r}
+#| label: glm-gamma
+m_glm <- glm(formule, family = Gamma(link = "log"), data = d)
+m_glm_step <- step(m_glm)
+summary(m_glm_step)
+exp(coef(m_glm_step)) # Rapports multiplicatifs de moyenne par unité de prédicteur.
+
+plot(fitted(m_glm_step), residuals(m_glm, type = "pearson"),
+     xlab = "Moyenne ajustée", ylab = "Résidus de Pearson")
+abline(h = 0, lty = 2)
+```
+
+La LMR est elle-même un GLM gaussien à lien identité. Un modèle Gamma à lien log prédit des moyennes positives ; il ne contraint pas leurs valeurs à une borne supérieure biologiquement plausible. Nous le comparerons aux autres méthodes sur l’échelle des années.
+
+## GLM binomial avec une cible explicitement définie
+
+Pour retrouver un exemple logistique, nous définissons une variable binaire : **le pourcentage d’oiseaux menacés atteint-il 10 % ?** Ce seuil est pédagogique, sans statut biologique ou réglementaire revendiqué. Le modèle prédit l’appartenance à cette catégorie au niveau des pays, pas la probabilité qu’une espèce soit menacée.
+
+```{r}
+#| label: glm-binomial
+b <- d[is.finite(d$en_brd), ]
+b$au_moins_10 <- as.integer(b$en_brd >= 10)
+table(b$au_moins_10)
+stopifnot(length(unique(b$au_moins_10)) == 2)
+m_logit <- glm(au_moins_10 ~ log_gdp + PA_land + prec_1000 + log_co2_hab + log_pop_dens,
+               family = binomial(link = "logit"), data = b)
+m_logit_step<-step(m_logit)
+summary(m_logit_step)
+# Odds ratios et intervalles de Wald approximatifs.
+knitr::kable(data.frame(terme = names(coef(m_logit)),
+  OR = exp(coef(m_logit)),
+  bas = exp(coef(m_logit) - 1.96 * sqrt(diag(vcov(m_logit)))),
+  haut = exp(coef(m_logit) + 1.96 * sqrt(diag(vcov(m_logit))))), row.names = FALSE)
+range(predict(m_logit_step, type = "response"))
+
+```
+
+$$\operatorname{logit}(p)=\log\frac{p}{1-p}=X\beta,\qquad p=\frac{1}{1+e^{-X\beta}}.$$
+
+Une surface plane sur l’échelle du logit devient courbe sur l’échelle des probabilités. Les odds ratios ne sont pas des rapports de probabilités. La dichotomisation fait perdre de l’information et dépend du seuil choisi ; elle sert ici à enseigner le modèle binomial. Une séparation quasi complète peut rendre les coefficients instables : examiner les avertissements et les erreurs standards.
+
+# GAM : des effets lisses pénalisés
+
+```{=html}
+<div class="cours-video">
+  <video id="video-s7-4" class="video-js vjs-big-play-centered" data-cours-video data-media-file="session_7_GAM.mp4" controls preload="metadata" playsinline aria-label="Modèles additifs généralisés">
+    <source src="https://mediaserver.unige.ch/proxy/323156/gApOc4N97MZfg3gq.mp4?from_player=true" type="video/mp4">
+    <track kind="subtitles" src="assets/video/sous-titres/session_7_GAM.fr.vtt" srclang="fr" label="Français" default>
+    <track kind="subtitles" src="assets/video/sous-titres/session_7_GAM.en.vtt" srclang="en" label="English">
+  </video>
+  <div class="cours-video-erreur" role="status" hidden><p>La vidéo n'a pas pu être chargée.</p><button class="cours-video-reessayer">Réessayer</button></div>
+</div>
+<p class="s7-video-links"><a href="https://mediaserver.unige.ch/proxy/323156/gApOc4N97MZfg3gq.mp4?width=1920&height=1080&start=0">Ouvrir la vidéo</a></p>
+```
+
+## Une forme apprise avec contrôle de la complexité
+
+$$E(Y\mid X)=\beta_0+s_1(\log_{10}PIB)+s_2(PA)+s_3(P).$$
+
+Chaque fonction lisse est représentée par une base de fonctions et une pénalisation de sa complexité. Dans `mgcv`, REML sélectionne les paramètres de lissage. Il ne s’agit pas de laisser la courbe suivre chaque point. Les degrés de liberté effectifs (`edf`) décrivent la complexité estimée ; une valeur proche de 1 indique une forme proche d’une droite.
+
+```{r}
+#| label: gam
+formule_gam <- lex ~ s(log_gdp, k = 5) + s(prec_1000, k = 5) + s(log_co2_hab, k = 5) + s(log_pop_dens, k = 5)
+m_gam <- mgcv::gam(formule_gam, data = d, method = "REML", select = TRUE)
+summary(m_gam)
+plot(m_gam, pages = 1, shade = TRUE, residuals = FALSE, scale = 0)
+mgcv::gam.check(m_gam)
+mgcv::concurvity(m_gam, full = TRUE)
+```
+
+Les courbes de `plot.gam` montrent des contributions centrées sur l’échelle du prédicteur linéaire. Le test de dimension de base de `gam.check` aide à repérer un `k` trop faible, sans imposer une augmentation automatique. La concurvité est une généralisation de la colinéarité aux fonctions lisses.
+
+# BRT : arbres de régression boostés
+
+```{=html}
+<div class="cours-video">
+  <video id="video-s7-5" class="video-js vjs-big-play-centered" data-cours-video data-media-file="session_7_BRT.mp4" controls preload="metadata" playsinline aria-label="Arbres de régression boostés">
+    <source src="https://mediaserver.unige.ch/proxy/323165/8f2pqZFuPPvautg6.mp4?from_player=true" type="video/mp4">
+    <track kind="subtitles" src="assets/video/sous-titres/session_7_BRT.fr.vtt" srclang="fr" label="Français" default>
+    <track kind="subtitles" src="assets/video/sous-titres/session_7_BRT.en.vtt" srclang="en" label="English">
+  </video>
+  <div class="cours-video-erreur" role="status" hidden><p>La vidéo n'a pas pu être chargée.</p><button class="cours-video-reessayer">Réessayer</button></div>
+</div>
+<p class="s7-video-links"><a href="https://mediaserver.unige.ch/proxy/323165/8f2pqZFuPPvautg6.mp4?width=1920&height=1080&start=0">Ouvrir la vidéo</a></p>
+```
+
+## Corriger progressivement les erreurs
+
+Le boosting construit des arbres successifs afin de réduire une fonction de perte. Pour notre réponse continue, on minimise ici une perte quadratique (`distribution = "gaussian"`). La profondeur contrôle les interactions possibles. Le taux d’apprentissage réduit la contribution de chaque nouvel arbre.
+
+Dans la vidéo, la somme d’arbres est illustrée sur l’échelle du logit pour une réponse binaire. Pour le problème continu ci-dessous, elle prédit directement l’espérance de vie.
+
+```{r}
+#| label: brt
+set.seed(501)
+formule2 <- lex ~ log_gdp + prec_1000 + +log_co2_hab + log_pop_dens
+m_brt <- gbm::gbm(formule2, data = d, distribution = "gaussian",
+  n.trees = 1500, interaction.depth = 2, shrinkage = .01,
+  n.minobsinnode = 10, bag.fraction = .7, train.fraction = 1,
+  cv.folds = 0, verbose = FALSE)
+importance_brt <- summary(m_brt, n.trees = 1500, plotit = FALSE)
+knitr::kable(importance_brt, digits = 2)
+```
+
+Les 1 500 arbres, la profondeur 2 et le taux .01 sont des choix pédagogiques fixés à l’avance, pas des paramètres optimisés pour ces données. Un petit taux d’apprentissage demande souvent davantage d’arbres. La profondeur 2 autorise des interactions entre deux variables. Le nombre d’arbres constitue lui aussi un paramètre de régularisation.
+
+# RF : forêt aléatoire
+
+```{=html}
+<div class="cours-video">
+  <video id="video-s7-6" class="video-js vjs-big-play-centered" data-cours-video data-media-file="session_7_RF.mp4" controls preload="metadata" playsinline aria-label="Forêt aléatoire">
+    <source src="https://mediaserver.unige.ch/proxy/323168/SclavonMzvpBIcik.mp4?from_player=true" type="video/mp4">
+    <track kind="subtitles" src="assets/video/sous-titres/session_7_RF.fr.vtt" srclang="fr" label="Français" default>
+    <track kind="subtitles" src="assets/video/sous-titres/session_7_RF.en.vtt" srclang="en" label="English">
+  </video>
+  <div class="cours-video-erreur" role="status" hidden><p>La vidéo n'a pas pu être chargée.</p><button class="cours-video-reessayer">Réessayer</button></div>
+</div>
+<p class="s7-video-links"><a href="https://mediaserver.unige.ch/proxy/323168/SclavonMzvpBIcik.mp4?width=1920&height=1080&start=0">Ouvrir la vidéo</a></p>
+```
+
+## Moyenner des arbres diversifiés
+
+La forêt construit de nombreux arbres sur des rééchantillonnages, en limitant aléatoirement les variables candidates à chaque division. En régression, elle moyenne les prédictions des arbres. Cette diversification réduit leur corrélation et la variance de la moyenne.
+
+```{r}
+#| label: rf
+m_rf <- ranger::ranger(formule2, data = d,
+  num.trees = 500, mtry = 2, min.node.size = 5,
+  importance = "permutation", seed = 502, num.threads = 1)
+m_rf
+sort(m_rf$variable.importance, decreasing = TRUE)
+sqrt(m_rf$prediction.error) # RMSE OOB, indicatif pour ce modèle RF.
+```
+
+Les importances ne donnent ni signe d’effet, ni relation causale. L’importance par permutation dépend de la métrique et des prédicteurs corrélés. L’importance BRT fondée sur les améliorations des divisions et l’importance RF par permutation n’ont pas la même définition ; leurs valeurs brutes ne se comparent pas entre méthodes.
+
+# Comparer la prédiction par validation croisée
+
+## Même cible, mêmes observations, mêmes plis
+
+Une erreur sur les données ayant servi à ajuster un modèle est optimiste. Une validation croisée à cinq plis ajuste chaque modèle sur environ 80 % des pays et prédit les 20 % restants. Chaque pays reçoit une prédiction hors ajustement.
+
+Nous comparons **LMR, GLM Gamma, GAM gaussien, BRT et RF** pour la même réponse `lex`, avec les mêmes prédicteurs et les mêmes observations. Le GLM binomial répond à d’autres questions et reste hors de ce classement.
+
+```{r}
+#| label: fonctions-modeles
+ajuster <- function(train, graine = 1) {
+  set.seed(graine)
+  list(
+    LMR = lm(formule2, data = train),
+    GLM_Gamma = glm(formule2, family = Gamma(link = "log"), data = train),
+    GAM = mgcv::gam(formule_gam, data = train, method = "REML", select = TRUE),
+    BRT = gbm::gbm(formule2, data = train, distribution = "gaussian",
+      n.trees = 1500, interaction.depth = 2, shrinkage = .01,
+      n.minobsinnode = 10, bag.fraction = .7, train.fraction = 1,
+      cv.folds = 0, verbose = FALSE),
+    RF = ranger::ranger(formule2, data = train, num.trees = 500,
+      mtry = 2, min.node.size = 5, seed = graine, num.threads = 1)
+  )
+}
+predire <- function(modeles, test) {
+  data.frame(
+    LMR = as.numeric(predict(modeles$LMR, newdata = test)),
+    GLM_Gamma = as.numeric(predict(modeles$GLM_Gamma, newdata = test, type = "response")),
+    GAM = as.numeric(predict(modeles$GAM, newdata = test, type = "response")),
+    BRT = as.numeric(predict(modeles$BRT, newdata = test, n.trees = 1500, type = "response")),
+    RF = as.numeric(predict(modeles$RF, data = test)$predictions)
+  )
+}
+```
+
+```{r}
+#| label: validation-croisee
+set.seed(601)
+K <- 5
+pli <- sample(rep(seq_len(K), length.out = nrow(d)))
+noms_modeles <- c("LMR", "GLM_Gamma", "GAM", "BRT", "RF")
+pred_oof <- matrix(NA_real_, nrow(d), length(noms_modeles),
+                    dimnames = list(NULL, noms_modeles))
+reference_oof <- rep(NA_real_, nrow(d))
+for (k in seq_len(K)) {
+  train <- d[pli != k, ]
+  test <- d[pli == k, ]
+  fits <- ajuster(train, graine = 610 + k)
+  pred_oof[pli == k, ] <- as.matrix(predire(fits, test))
+  reference_oof[pli == k] <- mean(train$lex)
+}
+stopifnot(all(is.finite(pred_oof)), all(is.finite(reference_oof)))
+rmse_reference <- sqrt(mean((d$lex - reference_oof)^2))
+metriques <- function(y, p) {
+  c(RMSE = sqrt(mean((y - p)^2)), MAE = mean(abs(y - p)),
+    R2_predictif = 1 - sum((y - p)^2) / sum((y - mean(y))^2))
+}
+scores <- t(apply(pred_oof, 2, function(p) metriques(d$lex, p)))
+knitr::kable(scores[order(scores[, "RMSE"]), ], digits = 3,
+  caption = "Scores hors ajustement ; RMSE et MAE en années.")
+```
+
+La RMSE pénalise davantage les grandes erreurs que la MAE. Le $R^2$ prédictif ci-dessus utilise la variance autour de la moyenne globale pour son dénominateur ; il peut être négatif. La référence opérationnelle est également fournie séparément : elle prédit la moyenne du seul ensemble d’apprentissage à chaque pli. Ce $R^2$ n’est pas le carré de la corrélation observé–prédit.
+
+```{r}
+#| label: fig-validation
+#| fig-width: 10
+#| fig-height: 6
+comparaison <- do.call(rbind, lapply(noms_modeles, function(nom) {
+  data.frame(modele = nom, observe = d$lex, predit = pred_oof[, nom])
+}))
+r2models <- data.frame(modele = rownames(scores), R2 = scores[, 3])
+ggplot(comparaison, aes(observe, predit)) +
+  geom_abline(slope = 1, intercept = 0, linetype = 2) +
+  geom_point(alpha = .6, color = "#397CA4") +
+  facet_wrap(~ modele, ncol = 3) + coord_equal() +
+  geom_text(
+    data = r2models,
+    aes(x = -Inf, y = Inf,
+        label = paste0("R² = ", round(R2, 3))),
+    inherit.aes = FALSE,
+    hjust = -0.1,
+    vjust = 1.5,
+    size = 4
+  ) +
+  labs(x = "Espérance de vie observée (années)", y = "Prédiction hors ajustement (années)")
+```
+
+Les cinq modèles aboutissent ici à des prédictions assez similaires mais généralement, plus le modèle est complexe, plus il améiore les prédictions. Il faut toutefois faire atttention à ne pas sur-calibrer les modèles et tâcher d'obtenir le meilleur modèle avec le minimum de complexité.
+
+# Courbes de réponse et surfaces 3D
+
+## Comparer les formes sur les mêmes axes
+
+Nous réutilisons les modèles ajustés à tous les pays pour **décrire leurs formes**, après l’évaluation hors ajustement. On fait varier un prédicteur en maintenant les autres à leur médiane. Il s’agit de coupes conditionnelles du modèle, et non de moyennes de dépendance partielle ni d’effets causaux.
+
+```{r}
+#| label: coupes-reponse
+modeles_complets <- list(LMR = m_lm_step, GLM_Gamma = m_glm_step, GAM = m_gam,
+                         BRT = m_brt, RF = m_rf)
+formule2
+vars_x <- c("log_gdp", "prec_1000" , "log_co2_hab", "log_pop_dens")
+coupes <- do.call(rbind, lapply(vars_x, function(v) {
+  grille <- d[rep(1, 100), , drop = FALSE]
+  grille[[v]] <- seq(quantile(d[[v]], .025), quantile(d[[v]], .975), length.out = 100)
+  predictions <- predire(modeles_complets, grille)
+  do.call(rbind, lapply(names(predictions), function(nom) {
+    data.frame(variable = v, x = grille[[v]], modele = nom, prediction = predictions[[nom]])
+  }))
+}))
+ggplot(coupes, aes(x, prediction, color = modele)) +
+  geom_line(linewidth = .8) + facet_wrap(~ variable, scales = "free_x") +
+  labs(x = "Valeur du prédicteur", y = "Espérance de vie prédite (années)", color = "Modèle")
+```
+
+Les arbres produisent des paliers, le GAM des effets lisses, la LMR une droite sur chacune de ces échelles. Le lien log du GLM Gamma introduit une courbure sur l’échelle des années. Une coupe peut représenter une combinaison de covariables peu ou pas observée ; elle doit être interprétée avec prudence.
+
+## Surfaces de réponse avec persp
+
+Les surfaces utilisent les mêmes axes : PIB, surface protégée et moyenne prédite. Les précipitations restent à leur médiane. Les limites 5–95 % réduisent les extrêmes, sans garantir que toutes les combinaisons de la grille existent dans les observations.
+
+```{r}
+#| label: surfaces-3d
+#| fig-width: 11
+#| fig-height: 8
+x1 <- seq(quantile(d$log_gdp, .05), quantile(d$log_gdp, .95), length.out = 35)
+x2 <- seq(quantile(d$log_co2_hab, .05), quantile(d$log_co2_hab, .95), length.out = 35)
+grille <- expand.grid(log_gdp = x1, log_pop_dens = x2)
+grille$log_co2_hab <- median(d$log_co2_hab)
+grille$prec_1000 <- median(d$prec_1000, na.rm = TRUE)
+grille$log_pop_dens <- median(d$log_pop_dens, na.rm = TRUE)
+surfaces <- predire(modeles_complets, grille)
+zlim <- range(unlist(surfaces))
+ancien <- par(mfrow = c(2, 3), mar = c(2, 2, 3, 1))
+for (nom in names(surfaces)) {
+  z <- matrix(surfaces[[nom]], nrow = length(x1), ncol = length(x2))
+  persp(x1, x2, z, theta = 40, phi = 25, expand = .65,
+        zlim = zlim, col = "lightblue", border = NA, shade = .4,
+        xlab = "log10 PIB", ylab = "CO2", zlab = "Années", main = nom,
+        ticktype = "detailed")
+}
+plot.new()
+text(.5, .65, "Précipitations et population fixées\nà la médiane", cex = 1)
+text(.5, .35, "Comparer la forme,\npas la performance d’ajustement", cex = 1)
+par(ancien)
+```
+
+Une RF ne prolonge pas une tendance linéaire au-delà de ses plages d’apprentissage ; les arbres prédisent à partir des feuilles disponibles. Un GAM ou un GLM peut extrapoler numériquement, mais cette extrapolation peut être scientifiquement erronée. Les surfaces ne représentent pas l’incertitude.
+
+# Synthèse et compte rendu
+
+```{=html}
+<div class="cours-video">
+  <video id="video-s7-7" class="video-js vjs-big-play-centered" data-cours-video data-media-file="session_7_comparaison1.mp4" controls preload="metadata" playsinline aria-label="Synthèse des modèles">
+    <source src="https://mediaserver.unige.ch/proxy/323166/A27DSHig8EwMdwc4.mp4?from_player=true" type="video/mp4">
+    <track kind="subtitles" src="assets/video/sous-titres/session_7_comparaison1.fr.vtt" srclang="fr" label="Français" default>
+    <track kind="subtitles" src="assets/video/sous-titres/session_7_comparaison1.en.vtt" srclang="en" label="English">
+  </video>
+  <div class="cours-video-erreur" role="status" hidden><p>La vidéo n'a pas pu être chargée.</p><button class="cours-video-reessayer">Réessayer</button></div>
+</div>
+<p class="s7-video-links"><a href="https://mediaserver.unige.ch/proxy/323166/A27DSHig8EwMdwc4.mp4?width=1920&height=1080&start=0">Ouvrir la vidéo</a></p>
+```
+
+| Famille | Structure de la moyenne | Atout pédagogique | Limite à examiner |
+|----|----|----|----|
+| LMR | Combinaison linéaire | Coefficients et diagnostics accessibles | Additivité, variance et extrapolation |
+| GLM | Combinaison linéaire sur le lien | Support et relation moyenne–variance explicites | Famille et lien adaptés |
+| GAM | Somme de fonctions lisses sur le lien | Non-linéarités régularisées | Complexité, concurvité et bords |
+| BRT | Arbres ajoutés successivement | Non-linéarités et interactions | Réglages et surapprentissage |
+| RF | Moyenne d’arbres diversifiés | Prédiction souple et erreur OOB | Extrapolation et interprétation |
+
+# Conclusions
+
+```{=html}
+<div class="cours-video">
+  <video id="video-s7-8" class="video-js vjs-big-play-centered" data-cours-video data-media-file="session_7_conclusions.mp4" controls preload="metadata" playsinline aria-label="Conclusions">
+    <source src="https://mediaserver.unige.ch/proxy/323167/WOsl6lNaEWl8VUDy.mp4?from_player=true" type="video/mp4">
+    <track kind="subtitles" src="assets/video/sous-titres/session_7_conclusions.fr.vtt" srclang="fr" label="Français" default>
+    <track kind="subtitles" src="assets/video/sous-titres/session_7_conclusions.en.vtt" srclang="en" label="English">
+  </video>
+  <div class="cours-video-erreur" role="status" hidden><p>La vidéo n'a pas pu être chargée.</p><button class="cours-video-reessayer">Réessayer</button></div>
+</div>
+<p class="s7-video-links"><a href="https://mediaserver.unige.ch/proxy/323167/WOsl6lNaEWl8VUDy.mp4?width=1920&height=1080&start=0">Ouvrir la vidéo</a></p>
+```
+
+
+{{< include assets/speakup-fr.qmd >}}

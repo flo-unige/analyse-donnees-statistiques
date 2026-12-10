@@ -1,0 +1,151 @@
+WEBVTT
+
+1
+00:00:03.570 --> 00:00:09.110
+Maintenant, dans la réalité, quand on
+travaille avec des données, ici avec
+
+2
+00:00:09.110 --> 00:00:14.690
+des exemples issus plutôt de l'écologie, on
+a des données qui ne suivent pas
+
+3
+00:00:14.690 --> 00:00:16.150
+toujours une distribution normale.
+
+4
+00:00:16.410 --> 00:00:18.890
+C'est même souvent plutôt l'exception
+finalement.
+
+5
+00:00:19.690 --> 00:00:24.970
+Et là, on peut voir graphiquement les
+différents types de données que l'on
+
+6
+00:00:24.970 --> 00:00:27.110
+peut avoir quand on travaille en écologie.
+
+7
+00:00:27.110 --> 00:00:32.230
+Donc on va partir peut-être du bas, en
+effet, où quand on travaille sur des
+
+8
+00:00:32.230 --> 00:00:37.370
+tailles ou des biomasses on va typiquement
+avoir des données qui ont une
+
+9
+00:00:37.370 --> 00:00:42.650
+distribution qui ressemble à une
+distribution gaussienne normale et on va
+
+10
+00:00:44.270 --> 00:00:49.890
+choisir de travailler avec des
+
+11
+00:00:49.890 --> 00:00:55.570
+distributions adéquates qui représentent
+correctement ce phénomène
+
+12
+00:00:55.570 --> 00:00:56.570
+de biomasse.
+
+13
+00:00:56.610 --> 00:01:00.670
+Si on a des couvertures, des proportions,
+des pourcentages, c'est des valeurs
+
+14
+00:01:00.670 --> 00:01:06.010
+qui sont entre 0 et 100 ou entre 0 et 1, et
+là on peut par exemple travailler
+
+15
+00:01:06.010 --> 00:01:08.910
+avec des distributions binomiales.
+
+16
+00:01:09.210 --> 00:01:13.830
+Quand il s'agit de richesse ou de comptage
+d'abondance, on a
+
+17
+00:01:13.830 --> 00:01:16.070
+typiquement des valeurs
+
+18
+00:01:17.570 --> 00:01:21.490
+entières positives, ça correspond à des
+nombres d'individus ou des nombres
+
+19
+00:01:21.490 --> 00:01:27.270
+d'espèces, et on va travailler avec des
+distributions dites de Poisson ou
+
+20
+00:01:27.270 --> 00:01:28.610
+binomiales négatives.
+
+21
+00:01:29.070 --> 00:01:31.930
+Et on a aussi souvent des données juste en
+présence-absence.
+
+22
+00:01:31.950 --> 00:01:36.150
+On est sur un site, on sait que l'espèce
+est présente ou absente, et puis là,
+
+23
+00:01:36.190 --> 00:01:39.690
+c'est typiquement des données binomiales
+avec lesquelles on va travailler.
+
+24
+00:01:39.890 --> 00:01:45.250
+Et dans le cas le moins riche et
+intéressant pour faire de l'écologie, on a
+
+25
+00:01:45.250 --> 00:01:46.590
+éventuellement juste des présences.
+
+26
+00:01:46.590 --> 00:01:49.930
+On sait que telle espèce a été observée à
+tel endroit, mais on ne sait pas
+
+27
+00:01:49.930 --> 00:01:52.970
+quelles sont les autres espèces qui étaient
+absentes sur ce site.
+
+28
+00:01:53.230 --> 00:01:57.310
+Et là, on a différentes méthodes pour quand
+même pouvoir exploiter un petit
+
+29
+00:01:57.310 --> 00:01:58.370
+peu ces données.
+
+30
+00:01:58.770 --> 00:02:03.170
+Donc la nature de ce que l'on observe et ce
+que l'on souhaite modéliser, le Y,
+
+31
+00:02:03.490 --> 00:02:09.270
+va modifier ou devrait modifier finalement
+l'outil statistique que l'on doit
+
+32
+00:02:09.270 --> 00:02:10.270
+utiliser.

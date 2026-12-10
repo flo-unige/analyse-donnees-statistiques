@@ -14,6 +14,7 @@ dependencies:
   - seaborn>=0.13,<0.14
   - scipy>=1.15,<2
   - statsmodels>=0.14.6,<0.15
+  - scikit-learn>=1.7,<1.8
   - openpyxl>=3.1,<4
   - pip:
       - pymmeans==0.2.7

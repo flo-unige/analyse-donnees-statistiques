@@ -1,0 +1,113 @@
+WEBVTT
+
+1
+00:00:00.820 --> 00:00:04.380
+Donc, regardons un peu plus en détail ces
+différents modèles un peu plus
+
+2
+00:00:04.380 --> 00:00:08.540
+complexes, en commençant par les Boosted
+Regression Trees, ou arbres de
+
+3
+00:00:08.540 --> 00:00:13.280
+régression boostés, où là, contrairement à
+la régression classique que l'on a
+
+4
+00:00:13.280 --> 00:00:18.380
+vue jusqu'à présent, où on essaie de faire
+des droites ou des surfaces avec
+
+5
+00:00:18.380 --> 00:00:23.940
+des modèles qui expliquent ou représentent
+ces
+
+6
+00:00:23.940 --> 00:00:29.320
+surfaces, ici on va se baser plus sur des
+arbres de classification
+
+7
+00:00:29.320 --> 00:00:31.920
+et une série d'arbres de classification.
+
+8
+00:00:32.260 --> 00:00:37.980
+Dans l'explication ici en bas à gauche, on
+va faire une première tentative
+
+9
+00:00:37.980 --> 00:00:43.720
+d'expliquer les valeurs de Y en un point
+par un petit arbre de classification
+
+10
+00:00:43.720 --> 00:00:49.340
+simple et puis ensuite, on va soustraire
+
+11
+00:00:49.340 --> 00:00:55.080
+la valeur observée à la valeur estimée par
+ce premier
+
+12
+00:00:55.080 --> 00:01:00.160
+arbre pour créer un deuxième arbre de
+classification, en gros sur les résidus
+
+13
+00:01:00.160 --> 00:01:04.940
+du premier modèle, et ainsi de suite, et
+créer comme ça une série de petits
+
+14
+00:01:04.940 --> 00:01:09.600
+arbres de classification qui vont petit à
+petit améliorer la
+
+15
+00:01:09.600 --> 00:01:13.860
+proportion de variance expliquée par notre
+modèle.
+
+16
+00:01:14.440 --> 00:01:18.920
+Avec ce genre de modèle, quand on fait la
+somme finale et qu'on regarde la
+
+17
+00:01:18.920 --> 00:01:22.480
+courbe de réponse qu'on aurait ici en
+fonction de deux variables explicatives,
+
+18
+00:01:22.660 --> 00:01:25.680
+on a quelque chose qui n'est plus lisse
+comme tout ce qu'on a vu jusqu'à
+
+19
+00:01:25.680 --> 00:01:30.000
+présent, mais qui est caractérisé par des
+paliers à chaque fois qu'il y a un
+
+20
+00:01:30.000 --> 00:01:30.820
+choix qui est fait.
+
+21
+00:01:31.060 --> 00:01:35.240
+À noter aussi que ce genre de méthodes sont
+très bonnes pour tenir compte
+
+22
+00:01:35.240 --> 00:01:40.880
+d'interactions qu'il y a entre variables,
+donc le fait que l'effet d'une
+
+23
+00:01:40.880 --> 00:01:45.980
+variable dépend de la valeur d'une autre
+variable, et inversement.

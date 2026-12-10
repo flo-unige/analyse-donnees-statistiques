@@ -1,0 +1,95 @@
+1
+00:00:00,590 --> 00:00:05,010
+Pour les random forests, alors comme leur
+nom l'indique un petit peu, il
+
+2
+00:00:05,010 --> 00:00:10,670
+s'agit de forêts aléatoires, où l'idée ici
+est de se baser de nouveau sur
+
+3
+00:00:10,670 --> 00:00:15,310
+des arbres de classification, mais à partir
+des données que l'on a à
+
+4
+00:00:15,310 --> 00:00:20,930
+disposition, on va faire du
+rééchantillonnage, on avait vu ça
+
+5
+00:00:20,930 --> 00:00:26,390
+pour les tests, du bootstrap, et puis sur
+chaque rééchantillon essayer
+
+6
+00:00:26,390 --> 00:00:32,130
+de générer de nouveau un petit arbre de
+classification qui va nous
+
+7
+00:00:32,130 --> 00:00:35,670
+donner par exemple comme réponse il s'agit
+de classifier dans ce cas présent donc
+
+8
+00:00:37,210 --> 00:00:42,330
+attribuer notre Y à une classe ou une autre
+ça peut être une classe
+
+9
+00:00:42,330 --> 00:00:45,770
+d'utilisation du sol si on est en
+télédétection ou toutes sortes d'autres
+
+10
+00:00:45,770 --> 00:00:49,110
+classes que l'on aimerait tâcher d'estimer
+
+11
+00:00:49,110 --> 00:00:51,250
+en fonction des variables à disposition.
+
+12
+00:00:51,650 --> 00:00:57,170
+Ainsi, chaque petit arbre choisit la classe
+qui lui paraît la plus
+
+13
+00:00:57,170 --> 00:01:02,590
+correcte en fonction du jeu de données à
+disposition et de
+
+14
+00:01:02,590 --> 00:01:09,870
+l'arbre de classification qui a été
+déployé.
+
+15
+00:01:10,030 --> 00:01:15,630
+Ainsi, à la fin, pour les valeurs d'un site
+donné, on
+
+16
+00:01:15,630 --> 00:01:20,890
+va choisir la valeur majoritaire parmi tous
+les arbres qui ont été
+
+17
+00:01:20,890 --> 00:01:22,410
+générés.
+
+18
+00:01:22,450 --> 00:01:28,150
+Avec ce genre de modèle, on a aussi des
+courbes de réponse très complexes qui
+
+19
+00:01:28,150 --> 00:01:33,430
+intègrent aussi des interactions et qui
+sont assez similaires à
+
+20
+00:01:33,430 --> 00:01:35,150
+celles des boosted regression tree.

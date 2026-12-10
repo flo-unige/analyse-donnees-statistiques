@@ -1,0 +1,49 @@
+WEBVTT
+
+1
+00:00:00.940 --> 00:00:05.140
+Ainsi, si on essaie de comparer ces trois
+méthodes que l'on a vues, la
+
+2
+00:00:05.140 --> 00:00:10.480
+régression multiple avec des distributions
+conditionnelles de Y et surtout des
+
+3
+00:00:10.480 --> 00:00:15.700
+résidus qui devraient suivre une loi
+gaussienne,
+
+4
+00:00:15.900 --> 00:00:19.340
+on est sur des réponses paramétriques
+
+5
+00:00:19.340 --> 00:00:21.960
+avec des coefficients et puis un plan
+typiquement.
+
+6
+00:00:21.960 --> 00:00:27.420
+Et puis c'est des méthodes qui existent
+depuis le 19e siècle et puis donc
+
+7
+00:00:27.420 --> 00:00:32.480
+depuis les années 70-80 on a développé
+d'abord les GLM pour tenir compte de
+
+8
+00:00:32.480 --> 00:00:37.800
+toutes ces familles de distribution puis
+les GAM pour tenir compte et ajouter
+
+9
+00:00:37.800 --> 00:00:42.600
+la possibilité d'avoir des fonctions de
+lissage dans nos
+
+10
+00:00:42.600 --> 00:00:44.640
+régressions.

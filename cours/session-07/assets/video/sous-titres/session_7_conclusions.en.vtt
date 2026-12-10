@@ -1,0 +1,251 @@
+WEBVTT
+
+1
+00:00:00.690 --> 00:00:03.690
+So, in conclusion, what makes a good model?
+
+2
+00:00:03.690 --> 00:00:08.350
+With a good model, we try to reproduce a
+value of Y using
+
+3
+00:00:08.350 --> 00:00:11.070
+values of X.
+
+4
+00:00:11.730 --> 00:00:16.690
+The aim is therefore to get as close as
+possible to these values of Y.
+
+5
+00:00:16.690 --> 00:00:21.410
+But we also want our model to be as simple
+as possible, that is,
+
+6
+00:00:21.410 --> 00:00:25.650
+parsimonious. It is not necessarily simple,
+as we saw, in our choice of
+
+7
+00:00:25.650 --> 00:00:30.830
+modelling method, but then in the number of
+variables retained, and so on.
+
+8
+00:00:31.110 --> 00:00:36.690
+Among all the possible models, we will try
+to choose the
+
+9
+00:00:36.690 --> 00:00:37.690
+simplest one.
+
+10
+00:00:38.970 --> 00:00:43.070
+We also want a model that we can reuse
+
+11
+00:00:43.070 --> 00:00:46.590
+elsewhere, in other ways: one that can
+generalize.
+
+12
+00:00:47.670 --> 00:00:52.190
+If our model is too close to the particular
+data that were
+
+13
+00:00:52.190 --> 00:00:53.750
+used to train it,
+
+14
+00:00:55.510 --> 00:00:59.530
+we risk getting our fingers burned, with a
+model that cannot
+
+15
+00:00:59.530 --> 00:01:02.770
+be used in a new situation or another
+region, for
+
+16
+00:01:02.770 --> 00:01:03.770
+example.
+
+17
+00:01:05.350 --> 00:01:10.070
+After spending a few years trying to build
+this
+
+18
+00:01:10.070 --> 00:01:13.990
+kind of model, we realize that, initially,
+we wanted a
+
+19
+00:01:13.990 --> 00:01:18.630
+rigorous scientific method that would allow
+us, in a somewhat absolute way, to
+
+20
+00:01:18.630 --> 00:01:22.870
+model a value of Y using several available
+X variables. Yet,
+
+21
+00:01:22.870 --> 00:01:27.970
+in the end, we approach something more
+artistic, where,
+
+22
+00:01:27.970 --> 00:01:33.350
+among all the possible models, we soon have
+thousands or even
+
+23
+00:01:33.350 --> 00:01:37.330
+millions available, combining all these
+explanatory variables
+
+24
+00:01:37.330 --> 00:01:40.990
+according to the modelling approach chosen,
+and so on.
+
+25
+00:01:41.250 --> 00:01:46.090
+We will never find the right model, the
+
+26
+00:01:46.090 --> 00:01:47.470
+perfect model.
+
+27
+00:01:47.830 --> 00:01:53.430
+We have a multitude of models that meet the
+constraints. Among all
+
+28
+00:01:53.430 --> 00:01:57.090
+of these, we try to choose the least wrong,
+or the one we like best,
+
+29
+00:01:57.090 --> 00:02:02.790
+because it has managed to explain and
+correctly reproduce,
+
+30
+00:02:02.790 --> 00:02:05.890
+in an understandable way, the phenomenon we
+are interested in.
+
+31
+00:02:07.810 --> 00:02:13.470
+Once we have completed this whole process,
+we do indeed have
+
+32
+00:02:13.470 --> 00:02:16.070
+a prediction tool.
+
+33
+00:02:16.910 --> 00:02:21.590
+We can predict elsewhere or into the
+future, which is very useful. But
+
+34
+00:02:21.590 --> 00:02:23.810
+at the same time, we also have a diagnostic
+tool.
+
+35
+00:02:24.190 --> 00:02:29.150
+We can compare the values predicted by our
+model with
+
+36
+00:02:29.150 --> 00:02:30.430
+observed values.
+
+37
+00:02:30.670 --> 00:02:34.190
+If the observation is higher than the
+model's value, we may consider
+
+38
+00:02:34.190 --> 00:02:37.950
+the condition of a site or patient to be
+fairly good.
+
+39
+00:02:37.990 --> 00:02:42.790
+Conversely, if the observation is worse
+than what the model predicts, on
+
+40
+00:02:42.790 --> 00:02:47.750
+average, we may be a little concerned about
+the patient or site's condition.
+
+41
+00:02:48.110 --> 00:02:52.230
+Along the way, we will also have developed
+a tool for understanding
+
+42
+00:02:52.230 --> 00:02:53.690
+the processes studied.
+
+43
+00:02:53.750 --> 00:02:58.470
+This understanding is based on
+correlations, which do not prove
+
+44
+00:02:58.470 --> 00:03:04.170
+a cause-and-effect relationship between our
+Y values and the X values,
+
+45
+00:03:04.210 --> 00:03:05.310
+the explanatory values.
+
+46
+00:03:05.930 --> 00:03:09.930
+But if we have done our work well, in many
+cases we can still
+
+47
+00:03:09.930 --> 00:03:14.990
+consider that we have identified the
+explanatory variables that
+
+48
+00:03:14.990 --> 00:03:20.630
+influence our phenomenon, and also examine
+the response curves:
+
+49
+00:03:20.790 --> 00:03:25.110
+in which direction these different
+variables influence our Y.
+
+50
+00:03:28.320 --> 00:03:33.240
+That brings us to the end of this course on
+
+51
+00:03:33.240 --> 00:03:35.560
+applied statistics.
+
+52
+00:03:35.740 --> 00:03:40.900
+I hope all of this has been clear and will
+be useful to you later on.
+
+53
+00:03:41.260 --> 00:03:42.700
+Thank you for your attention.

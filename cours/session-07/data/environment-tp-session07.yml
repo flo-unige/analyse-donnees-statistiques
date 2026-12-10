@@ -1,0 +1,22 @@
+name: analyse-donnees-tp
+channels:
+  - conda-forge
+  - nodefaults
+dependencies:
+  - python=3.11
+  - notebook>=7,<8
+  - ipykernel
+  - ipython
+  - pip
+  - numpy>=1.24,<3
+  - pandas>=2,<3
+  - matplotlib>=3.9,<4
+  - seaborn>=0.13,<0.14
+  - scipy>=1.15,<2
+  - statsmodels>=0.14.6,<0.15
+  - scikit-learn>=1.7,<1.8
+  - openpyxl>=3.1,<4
+  - pip:
+      - pymmeans==0.2.7
+variables:
+  PYTHONNOUSERSITE: "1"

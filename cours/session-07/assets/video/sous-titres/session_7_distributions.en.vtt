@@ -1,0 +1,147 @@
+WEBVTT
+
+1
+00:00:03.570 --> 00:00:09.110
+In practice, when we work with data, here
+using
+
+2
+00:00:09.110 --> 00:00:14.690
+examples mainly from ecology, our data do
+not
+
+3
+00:00:14.690 --> 00:00:16.150
+always follow a normal distribution.
+
+4
+00:00:16.410 --> 00:00:18.890
+In fact, that is often more the exception.
+
+5
+00:00:19.690 --> 00:00:24.970
+Here, we can see the different types of
+data
+
+6
+00:00:24.970 --> 00:00:27.110
+we may encounter when working in ecology.
+
+7
+00:00:27.110 --> 00:00:32.230
+Let's start at the bottom: when we work
+with
+
+8
+00:00:32.230 --> 00:00:37.370
+sizes or biomass, we typically have data
+with a
+
+9
+00:00:37.370 --> 00:00:42.650
+distribution resembling a normal, Gaussian
+distribution, and we
+
+10
+00:00:44.270 --> 00:00:49.890
+choose to work with
+
+11
+00:00:49.890 --> 00:00:55.570
+appropriate distributions that correctly
+represent this phenomenon
+
+12
+00:00:55.570 --> 00:00:56.570
+of biomass.
+
+13
+00:00:56.610 --> 00:01:00.670
+If we have cover, proportions or
+percentages, these values
+
+14
+00:01:00.670 --> 00:01:06.010
+lie between 0 and 100, or 0 and 1. We can,
+for example, work
+
+15
+00:01:06.010 --> 00:01:08.910
+with binomial distributions.
+
+16
+00:01:09.210 --> 00:01:13.830
+For richness or abundance counts, we
+
+17
+00:01:13.830 --> 00:01:16.070
+typically have
+
+18
+00:01:17.570 --> 00:01:21.490
+positive integers: these are numbers of
+individuals or numbers
+
+19
+00:01:21.490 --> 00:01:27.270
+of species. We use what are called Poisson
+or
+
+20
+00:01:27.270 --> 00:01:28.610
+negative binomial distributions.
+
+21
+00:01:29.070 --> 00:01:31.930
+We also often have presence–absence data.
+
+22
+00:01:31.950 --> 00:01:36.150
+At a site, we know whether a species is
+present or absent, and here
+
+23
+00:01:36.190 --> 00:01:39.690
+we typically work with binomial data.
+
+24
+00:01:39.890 --> 00:01:45.250
+In the least informative and interesting
+case for ecology, we may
+
+25
+00:01:45.250 --> 00:01:46.590
+only have presence data.
+
+26
+00:01:46.590 --> 00:01:49.930
+We know a species was observed somewhere,
+but we do not know
+
+27
+00:01:49.930 --> 00:01:52.970
+which other species were absent from that
+site.
+
+28
+00:01:53.230 --> 00:01:57.310
+There are various methods that still allow
+us to make some
+
+29
+00:01:57.310 --> 00:01:58.370
+use of these data.
+
+30
+00:01:58.770 --> 00:02:03.170
+So the nature of what we observe and want
+to model, Y,
+
+31
+00:02:03.490 --> 00:02:09.270
+will change, or should ultimately change,
+the statistical tool
+
+32
+00:02:09.270 --> 00:02:10.270
+we need to use.

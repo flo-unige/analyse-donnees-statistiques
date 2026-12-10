@@ -1,0 +1,79 @@
+1
+00:00:00,340 --> 00:00:05,460
+Les statisticiens ont beaucoup
+d'imagination et ne se sont pas arrêtés au
+
+2
+00:00:05,460 --> 00:00:07,520
+modèle linéaire généralisé.
+
+3
+00:00:08,180 --> 00:00:13,380
+Ils ont trouvé que le fait d'être
+
+4
+00:00:13,380 --> 00:00:18,840
+limité dans les réponses que chaque
+variable X peut
+
+5
+00:00:18,840 --> 00:00:24,580
+apporter à l'explication de Y, à des
+droites ou des plans, ou
+
+6
+00:00:24,580 --> 00:00:27,380
+comme on a vu si on met au carré
+éventuellement des paraboles,
+
+7
+00:00:27,420 --> 00:00:28,840
+c'était très limitant.
+
+8
+00:00:28,840 --> 00:00:33,260
+Et avec l'essor des méthodes informatiques,
+ils ont
+
+9
+00:00:33,260 --> 00:00:38,760
+testé la possibilité de remplacer la somme
+des
+
+10
+00:00:38,760 --> 00:00:44,400
+pentes fois la valeur de x, les paramètres
+de la régression ici, par des
+
+11
+00:00:44,400 --> 00:00:48,620
+fonctions de lissage qui vont tâcher de
+trouver la meilleure forme adaptée
+
+12
+00:00:48,620 --> 00:00:52,660
+pour expliquer au mieux les valeurs de y.
+
+13
+00:00:52,660 --> 00:00:57,560
+Le reste est pareil, on reste dans des
+modèles généralisés qui nous permettent
+
+14
+00:00:57,560 --> 00:01:02,960
+de modéliser différentes familles ici, mais
+c'est vraiment
+
+15
+00:01:02,960 --> 00:01:08,020
+cette partie de l'équation qui est changée,
+qui va nous permettre d'avoir des
+
+16
+00:01:08,020 --> 00:01:11,060
+réponses qui prennent toutes sortes de
+formes,
+
+17
+00:01:11,060 --> 00:01:13,220
+donc beaucoup plus près des observations.

@@ -1,0 +1,110 @@
+1
+00:00:00,820 --> 00:00:04,380
+Let's look in a little more detail at these
+somewhat more
+
+2
+00:00:04,380 --> 00:00:08,540
+complex models, starting with Boosted
+Regression Trees,
+
+3
+00:00:08,540 --> 00:00:13,280
+or boosted regression trees. Here, unlike
+the standard regression
+
+4
+00:00:13,280 --> 00:00:18,380
+we have seen so far, where we try to fit
+lines or surfaces using
+
+5
+00:00:18,380 --> 00:00:23,940
+models that explain or represent those
+
+6
+00:00:23,940 --> 00:00:29,320
+surfaces, we will rely more on
+classification trees
+
+7
+00:00:29,320 --> 00:00:31,920
+and a series of classification trees.
+
+8
+00:00:32,260 --> 00:00:37,980
+In the explanation at the bottom left, we
+make a first attempt
+
+9
+00:00:37,980 --> 00:00:43,720
+to explain the values of Y at a point using
+a small, simple
+
+10
+00:00:43,720 --> 00:00:49,340
+classification tree. Then we subtract
+
+11
+00:00:49,340 --> 00:00:55,080
+the observed value from the value estimated
+by this first
+
+12
+00:00:55,080 --> 00:01:00,160
+tree to create a second classification
+tree, based roughly on the residuals
+
+13
+00:01:00,160 --> 00:01:04,940
+of the first model, and so on, creating a
+series of small
+
+14
+00:01:04,940 --> 00:01:09,600
+classification trees that gradually improve
+the
+
+15
+00:01:09,600 --> 00:01:13,860
+proportion of variance explained by our
+model.
+
+16
+00:01:14,440 --> 00:01:18,920
+With this type of model, when we calculate
+the final sum and look at the
+
+17
+00:01:18,920 --> 00:01:22,480
+response curve here as a function of two
+explanatory variables,
+
+18
+00:01:22,660 --> 00:01:25,680
+we get something that is no longer smooth
+like everything we have seen
+
+19
+00:01:25,680 --> 00:01:30,000
+so far, but is characterised by steps
+whenever a
+
+20
+00:01:30,000 --> 00:01:30,820
+choice is made.
+
+21
+00:01:31,060 --> 00:01:35,240
+Also, these methods are very good at
+accounting for
+
+22
+00:01:35,240 --> 00:01:40,880
+interactions between variables: the fact
+that the effect of one
+
+23
+00:01:40,880 --> 00:01:45,980
+variable depends on the value of another
+variable, and vice versa.

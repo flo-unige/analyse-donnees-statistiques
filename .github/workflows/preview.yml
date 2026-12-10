@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - preparation/session-02
+      - preparation/session-07
   pull_request:
     branches:
       - main

@@ -1,0 +1,13 @@
+# Your questions about this session {#questions-session-07}
+
+If a concept is still unclear, if you would like to explore an example further, or if you have any other question, you can post it in the SpeakUp space below, anonymously or under your name. Take some time to read other students' questions and vote for those whose answers would help you. Ranking questions by votes helps us identify what matters most to the group. We will answer some questions directly on the platform and discuss others at the next in-person session.
+
+This space is shared by the French and English versions of the course. If your question concerns code, please specify the programming language and the example you are referring to.
+
+::: {.content-visible when-format="html"}
+<iframe class="speakup-room" src="https://web.speakup.info/room/join/63430?theme=UniGE&amp;lang=en" title="SpeakUp: questions and votes for session 7, room 63430" loading="lazy" style="display:block;width:100%;height:clamp(480px,80vh,760px);border:1px solid #ccd6dc;border-radius:6px"></iframe>
+
+If the room does not appear on this page, use the link below.
+:::
+
+[Open the SpeakUp room for session 7](https://web.speakup.info/room/join/63430?theme=UniGE&lang=en){target="_blank" rel="noopener"}. **Room code: 63430.**

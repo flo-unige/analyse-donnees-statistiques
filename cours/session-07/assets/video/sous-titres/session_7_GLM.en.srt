@@ -1,0 +1,151 @@
+1
+00:00:00,000 --> 00:00:05,400
+Statisticians therefore developed methods
+
+2
+00:00:05,400 --> 00:00:07,840
+to better
+
+3
+00:00:07,840 --> 00:00:13,240
+build models while
+
+4
+00:00:13,240 --> 00:00:17,140
+accounting for the distribution of Y.
+
+5
+00:00:17,140 --> 00:00:22,680
+We thus moved from multiple linear models,
+
+6
+00:00:22,680 --> 00:00:28,380
+LMR, Linear Regulation Model, to
+generalized linear
+
+7
+00:00:28,380 --> 00:00:33,600
+models, or GLM in English. The main
+
+8
+00:00:33,600 --> 00:00:38,600
+difference in the formula-we have our
+earlier plane equation here-
+
+9
+00:00:38,600 --> 00:00:42,780
+is that here we have the expectation of
+
+10
+00:00:42,780 --> 00:00:48,440
+the value our Y should take at a point,
+
+11
+00:00:48,520 --> 00:00:49,520
+at a given site.
+
+12
+00:00:50,220 --> 00:00:54,780
+It is modified by what we call a link
+function, which
+
+13
+00:00:54,780 --> 00:00:58,780
+is chosen according to the distribution of
+our Y.
+
+14
+00:00:59,740 --> 00:01:04,820
+If our data follow a Gaussian distribution,
+the
+
+15
+00:01:04,820 --> 00:01:08,800
+link function is simply the identity: we
+change nothing.
+
+16
+00:01:09,000 --> 00:01:13,220
+For binomial data, however, we have a link
+function
+
+17
+00:01:13,220 --> 00:01:15,060
+called the logit, written like this.
+
+18
+00:01:15,500 --> 00:01:20,220
+For count or abundance data, the
+distribution
+
+19
+00:01:20,220 --> 00:01:24,700
+is typically Poisson, with this link
+function, as also for
+
+20
+00:01:24,700 --> 00:01:27,960
+Gamma or inverse Gaussian distributions,
+which can also
+
+21
+00:01:27,960 --> 00:01:30,140
+be used.
+
+22
+00:01:30,420 --> 00:01:35,880
+Note that, when we move from standard
+regression methods
+
+23
+00:01:35,880 --> 00:01:41,520
+based on least squares, here the
+
+24
+00:01:41,520 --> 00:01:46,560
+estimates are obtained differently, using
+the method called maximum
+
+25
+00:01:46,560 --> 00:01:50,920
+likelihood. Thus, the statistical tools
+developed for
+
+26
+00:01:50,920 --> 00:01:55,680
+standard regression, such as R² to indicate
+the quality
+
+27
+00:01:55,680 --> 00:02:01,460
+of the model, are not valid, and
+equivalents have been developed, such as
+
+28
+00:02:01,460 --> 00:02:06,940
+D squared, deviance squared: the explained
+deviance divided by
+
+29
+00:02:06,940 --> 00:02:12,280
+the total deviance. This gives us a kind of
+equivalent of R squared to
+
+30
+00:02:12,280 --> 00:02:15,640
+assess the quality of our model.
+
+31
+00:02:17,460 --> 00:02:22,060
+So that is the generalized linear model,
+which mainly changes
+
+32
+00:02:22,060 --> 00:02:26,160
+through this link function, allowing us to
+correctly model
+
+33
+00:02:26,160 --> 00:02:29,580
+data that do not only follow normal
+distributions.

@@ -1,0 +1,92 @@
+{
+  "videos": [
+    {
+      "file": "session_7_distributions.mp4",
+      "title_fr": "Distributions et choix des modèles",
+      "title_en": "Distributions and model choice",
+      "mediaserver": "https://mediaserver.unige.ch/proxy/323155/8cR5MLT7s6jypFyF.mp4?from_player=true",
+      "open_url": "https://mediaserver.unige.ch/proxy/323155/8cR5MLT7s6jypFyF.mp4?width=1920&height=1080&start=0",
+      "captions": [
+        "fr",
+        "en"
+      ]
+    },
+    {
+      "file": "session_7_LMR.mp4",
+      "title_fr": "Régression linéaire multiple",
+      "title_en": "Multiple linear regression",
+      "mediaserver": "https://mediaserver.unige.ch/proxy/323158/VaCi8Nlgw7sTs6aM.mp4?from_player=true",
+      "open_url": "https://mediaserver.unige.ch/proxy/323158/VaCi8Nlgw7sTs6aM.mp4?width=1920&height=1080&start=0",
+      "captions": [
+        "fr",
+        "en"
+      ]
+    },
+    {
+      "file": "session_7_GLM.mp4",
+      "title_fr": "Modèles linéaires généralisés",
+      "title_en": "Generalized linear models",
+      "mediaserver": "https://mediaserver.unige.ch/proxy/323157/zu4daCL7F4XPceJy.mp4?from_player=true",
+      "open_url": "https://mediaserver.unige.ch/proxy/323157/zu4daCL7F4XPceJy.mp4?width=1920&height=1080&start=0",
+      "captions": [
+        "fr",
+        "en"
+      ]
+    },
+    {
+      "file": "session_7_GAM.mp4",
+      "title_fr": "Modèles additifs généralisés",
+      "title_en": "Generalized additive models",
+      "mediaserver": "https://mediaserver.unige.ch/proxy/323156/gApOc4N97MZfg3gq.mp4?from_player=true",
+      "open_url": "https://mediaserver.unige.ch/proxy/323156/gApOc4N97MZfg3gq.mp4?width=1920&height=1080&start=0",
+      "captions": [
+        "fr",
+        "en"
+      ]
+    },
+    {
+      "file": "session_7_BRT.mp4",
+      "title_fr": "Arbres de régression boostés",
+      "title_en": "Boosted regression trees",
+      "mediaserver": "https://mediaserver.unige.ch/proxy/323165/8f2pqZFuPPvautg6.mp4?from_player=true",
+      "open_url": "https://mediaserver.unige.ch/proxy/323165/8f2pqZFuPPvautg6.mp4?width=1920&height=1080&start=0",
+      "captions": [
+        "fr",
+        "en"
+      ]
+    },
+    {
+      "file": "session_7_RF.mp4",
+      "title_fr": "Forêt aléatoire",
+      "title_en": "Random forest",
+      "mediaserver": "https://mediaserver.unige.ch/proxy/323168/SclavonMzvpBIcik.mp4?from_player=true",
+      "open_url": "https://mediaserver.unige.ch/proxy/323168/SclavonMzvpBIcik.mp4?width=1920&height=1080&start=0",
+      "captions": [
+        "fr",
+        "en"
+      ]
+    },
+    {
+      "file": "session_7_comparaison1.mp4",
+      "title_fr": "Synthèse des modèles",
+      "title_en": "Model comparison",
+      "mediaserver": "https://mediaserver.unige.ch/proxy/323166/A27DSHig8EwMdwc4.mp4?from_player=true",
+      "open_url": "https://mediaserver.unige.ch/proxy/323166/A27DSHig8EwMdwc4.mp4?width=1920&height=1080&start=0",
+      "captions": [
+        "fr",
+        "en"
+      ]
+    },
+    {
+      "file": "session_7_conclusions.mp4",
+      "title_fr": "Conclusions",
+      "title_en": "Conclusions",
+      "mediaserver": "https://mediaserver.unige.ch/proxy/323167/WOsl6lNaEWl8VUDy.mp4?from_player=true",
+      "open_url": "https://mediaserver.unige.ch/proxy/323167/WOsl6lNaEWl8VUDy.mp4?width=1920&height=1080&start=0",
+      "captions": [
+        "fr",
+        "en"
+      ]
+    }
+  ]
+}

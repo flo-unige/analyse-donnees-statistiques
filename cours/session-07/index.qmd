@@ -1,25 +1,837 @@
 ---
-title: "**Session 7** - Modélisation statistique avancée : GLM, GAM, BRT…"
+title: "Statistiques prédictives 2 : méthodes de régression avancées"
+subtitle: "LMR, GLM, GAM, BRT et RF avec les données par pays"
+author: "Support pédagogique pour le cours d’Anthony Lehmann"
 lang: fr
-format-links: false
-toc: false
-sidebar: cours
+jupyter: python3
 format:
   html:
+    theme: cosmo
+    toc: true
+    toc-depth: 3
+    number-sections: true
+    smooth-scroll: true
+    code-fold: false
     code-tools: false
-    css:
-      - ../../styles.css
-      - ../../cours/session-02/assets/language.css
-      - ../../assets/accueil.css
-    include-after-body:
-      - text: |
-          <script src="../../assets/site-language.js"></script>
+    embed-resources: false
+execute:
+  echo: true
+  warning: true
+  message: false
+  cache: false
 ---
-
 ```{=html}
 <div class="course-choices">
-<nav class="course-language" aria-label="Langue de la page"><span aria-current="page" lang="fr">Français</span><a href="index-en.html" lang="en" hreflang="en">English</a></nav>
+<nav class="course-language" aria-label="Langue du cours"><span aria-current="page" lang="fr">Français</span><a href="index-en.html" lang="en">English</a></nav>
+<nav class="course-code" aria-label="Langage des exemples"><span aria-current="page">Python</span><a href="index-r.html">R</a></nav>
 </div>
 ```
 
-Le contenu de cette session sera bientôt disponible.
+
+# Objectifs et organisation
+
+Comme vu lors du chapitre précédent, la régression modélise une réponse $Y$ à partir de prédicteurs $X$ ; la relation peut être linéaire, non linéaire ou comporter des interactions. Nous cherchons à comprendre les formes des modèles et à évaluer leur capacité de généralisation.
+
+À la fin de la séance, vous devriez pouvoir :
+
+- choisir une famille de distribution et une fonction de lien adaptées à la réponse ;
+- ajuster une régression linéaire multiple (LMR), un GLM et un GAM ;
+- distinguer les arbres boostés (BRT) et la forêt aléatoire (RF) ;
+- interpréter des courbes et surfaces de réponse avec leurs limites ;
+- comparer les modèles sur les mêmes observations laissées hors ajustement.
+
+Les données par pays servent de fil conducteur.
+
+# Préparation et données
+
+## Charger les bibliothèques
+
+Jusqu'à présent, nous avons surtout utilisé des notebooks `.ipynb` qui réunissent du texte, du code et ses résultats. Nous y écrivons le code et l'exécutons cellule par cellule, mais comme évoqué lors de la [session 1](../session-01/index.html), nous pouvons aussi écrire du code Python dans des fichiers `.py`.
+
+Un fichier `.py` peut être exécuté comme un script depuis un terminal, par exemple l'Anaconda Prompt, avec la commande `python nom_du_fichier.py`. Nous pouvons aussi importer dans un notebook les fonctions qu'il contient, comme nous le faisons avec une bibliothèque.
+
+Pour cette session et le TP 7, plusieurs fonctions sont déjà regroupées dans `outils_session7.py` pour alléger les blocs de code. Ce fichier contient quatre fonctions (que vous comprendrez mieux après avoir suivi la session) :
+
+- `selection_aic` : compare des modèles en ajoutant ou retirant des prédicteurs, pour réduire l'AIC étape par étape
+- `predire_gam` : calcule les prédictions d'un GAM déjà ajusté
+- `diagnostic_gam` : résume les effets du GAM et aide à vérifier leur souplesse et leur redondance (concurvité)
+- `importance_oob` : mesure l'importance d'une variable dans une forêt en mélangeant ses valeurs et en mesurant l'augmentation de l'erreur sur les pays non utilisés par chaque arbre (OOB).
+
+Téléchargez ce fichier et placez-le dans le même dossier que votre notebook, en conservant son nom. Nous importerons ses fonctions dans le notebook.
+
+[Télécharger les fonctions de la session (.py)](outils_session7.py){download="outils_session7.py"}
+
+[]{#bloc-1}
+
+```{python}
+#| label: configuration
+# Bloc 1 : Charger les bibliothèques
+
+# Charger les outils pour calculer, organiser les données et tracer les graphiques.
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+
+# Charger les outils pour ajuster les modèles et vérifier leurs résultats.
+import statsmodels.api as sm
+from statsmodels.formula.api import ols, glm
+from statsmodels.nonparametric.smoothers_lowess import lowess
+from statsmodels.stats.outliers_influence import variance_inflation_factor
+from statsmodels.gam.api import GLMGam
+from statsmodels.gam.smooth_basis import CubicSplines
+from sklearn.ensemble import GradientBoostingRegressor, RandomForestRegressor
+
+# Choisir la taille des figures et le nombre de décimales dans les tableaux.
+plt.rcParams.update({"font.size": 12, "figure.figsize": (9, 5)})
+pd.set_option("display.precision", 4)
+
+# Le fichier outils_session7.py doit se trouver dans le même dossier que le notebook.
+# Importer ses quatre fonctions pour pouvoir les appeler dans les blocs suivants.
+from outils_session7 import selection_aic, predire_gam, diagnostic_gam, importance_oob
+```
+
+## Lire le classeur
+
+Dans cette session, nous utiliserons le jeu de données [data 2025.xlsx](data/data%202025.xlsx).
+
+La feuille `clean` est utilisée, avec conversion explicite des codes d’erreur en valeurs manquantes. Les dates et sources des indicateurs figurent dans `legend` : tous ne datent pas nécessairement de 2025.
+
+[]{#bloc-2}
+
+```{python}
+#| label: importation
+# Bloc 2 : Lire les données
+
+# Lire la feuille clean : les codes d'erreur seront considérés comme des valeurs manquantes.
+chemin = "data/data 2025.xlsx"
+pays = pd.read_excel(chemin, sheet_name="clean", na_values=["#N/A", "#VALUE!", "#DIV/0!"])
+pays["region"] = pays["region"].astype("category")
+
+# Afficher un résumé de chaque colonne du tableau.
+print(pays.describe(include="all").T)
+```
+
+Nous utilisons `lex` (espérance de vie, années), `gdp_pcap` (PIB par habitant, unité selon la légende), `PA_land` (surface terrestre protégée, %) et `prec` (précipitations annuelles, unité selon la légende). Les variables ont été choisies pour enseigner la modélisation ; il ne s’agit pas d’un modèle causal ou exhaustif de la longévité.
+
+[]{#bloc-3}
+
+```{python}
+#| label: donnees-modele
+# Bloc 3 : Préparer les données
+
+# Afficher les noms des colonnes et compter les valeurs manquantes.
+print(pays.columns.tolist())
+variables = ["lex", "gdp_pcap", "co2", "pop", "prec"]
+print(pays[variables].isna().sum())
+
+# Garder les pays qui ont les données nécessaires et respectent les critères ci-dessous.
+complet = pays[variables].notna().all(axis=1)
+valides = (complet & (pays["gdp_pcap"] > 0) & (pays["lex"] > 0)
+           & (pays["pop"] >= 0) & (pays["co2"] >= 0)
+           & (pays["area_km2"] >= 1000) & (pays["prec"] > 0))
+d = pays.loc[valides].copy().reset_index(drop=True)
+
+# Passer ces trois variables sur une échelle logarithmique.
+d["log_gdp"] = np.log10(d["gdp_pcap"])
+d["log_pop_dens"] = np.log10(d["pop"] / d["area_km2"])
+d["log_co2_hab"] = np.log10(d["co2"] / d["pop"])
+
+# Exprimer les précipitations annuelles en mètres plutôt qu'en millimètres.
+d["prec_1000"] = d["prec"] / 1000
+
+# Vérifier combien de pays restent, puis regarder les premières lignes et leur résumé.
+print("Pays initiaux :", len(pays), "Retenus :", len(d), "Exclus :", len(pays) - len(d))
+print(d[["name", "region", "lex", "log_gdp", "PA_land", "prec_1000",
+         "log_co2_hab", "log_pop_dens"]].head())
+print(d.describe(include="all").T)
+```
+
+::: {.callout-important title="Cible, indépendance et causalité"}
+Chaque pays a le même poids. Prédire une moyenne nationale ne revient pas à prédire la longévité d’un individu. Les pays ne sont pas un échantillon aléatoire indépendant : voisinages, histoire et systèmes de mesure peuvent créer des dépendances. Les validations aléatoires proposées évaluent surtout l’interpolation parmi des pays comparables. Elles ne démontrent ni causalité, ni transfert à une nouvelle époque ou région.
+:::
+
+# Explorer avant d’ajuster
+
+## Distribution de Y et formes des relations
+
+```{=html}
+<div class="cours-video">
+  <video id="video-s7-1" class="video-js vjs-big-play-centered" data-cours-video data-media-file="session_7_distributions.mp4" controls preload="metadata" playsinline aria-label="Distributions et choix des modèles">
+    <source src="https://mediaserver.unige.ch/proxy/323155/8cR5MLT7s6jypFyF.mp4?from_player=true" type="video/mp4">
+    <track kind="subtitles" src="assets/video/sous-titres/session_7_distributions.fr.vtt" srclang="fr" label="Français" default>
+    <track kind="subtitles" src="assets/video/sous-titres/session_7_distributions.en.vtt" srclang="en" label="English">
+  </video>
+  <div class="cours-video-erreur" role="status" hidden><p>La vidéo n'a pas pu être chargée.</p><button class="cours-video-reessayer">Réessayer</button></div>
+</div>
+<p class="s7-video-links"><a href="https://mediaserver.unige.ch/proxy/323155/8cR5MLT7s6jypFyF.mp4?width=1920&height=1080&start=0">Ouvrir la vidéo</a></p>
+```
+
+[]{#bloc-4}
+
+```{python}
+#| label: exploration
+#| fig-width: 9
+#| fig-height: 5
+# Bloc 4 : Explorer les relations
+
+# Regarder comment l'espérance de vie se répartit entre les pays.
+plt.hist(d["lex"], bins=20, color="#397CA4", edgecolor="white")
+plt.xlabel("Espérance de vie (années)")
+plt.ylabel("Nombre de pays")
+plt.show()
+
+# Préparer un graphique pour chacun des quatre prédicteurs.
+variables_explorees = ["log_gdp", "log_pop_dens", "prec_1000", "log_co2_hab"]
+etiquettes = ["log10 PIB par habitant", "log10 Densité Pop (Hab)",
+              "Précipitations / 1000", "log10 Émission de CO2/Hab"]
+fig, axes = plt.subplots(2, 2, figsize=(10, 7))
+for j, variable in enumerate(variables_explorees):
+    ax = axes.flat[j]
+    ax.scatter(d[variable], d["lex"], alpha=0.55, color="#397CA4")
+
+    # Ajouter une courbe qui suit la tendance locale du nuage de points.
+    lissage = lowess(d["lex"], d[variable], frac=0.75, it=0)
+    ax.plot(lissage[:, 0], lissage[:, 1], color="#BB5034")
+    ax.set(xlabel=etiquettes[j], ylabel="Espérance de vie (années)")
+fig.tight_layout()
+plt.show()
+```
+
+Le lissage exploratoire aide à envisager des formes, sans constituer un test de causalité. La distribution marginale de $Y$ seule ne détermine pas le modèle : ce sont aussi son support, sa moyenne conditionnelle et sa variabilité conditionnelle qui comptent.
+
+| Réponse | Famille possible | Lien fréquent | Exemple |
+|----|----|----|----|
+| Continue, erreurs à variance stable | Gaussienne | Identité | LMR de `lex` |
+| Continue strictement positive, variance croissant avec la moyenne | Gamma | Log | Exemple GLM de `lex`, à critiquer |
+| Succès sur un nombre d’essais | Binomiale | Logit | GLM |
+| Comptage | Poisson | Log | Nombre d’événements, si moyenne et variance compatibles |
+
+Un pourcentage seul ne fournit pas les nombres de succès et d’essais d’un modèle binomial. Le nombre d’espèces menacées n’est pas disponible ici. On évitera de transformer arbitrairement ces pourcentages en comptages.
+
+## Corrélation et colinéarité
+
+[]{#bloc-5}
+
+```{python}
+#| label: colinearite
+# Bloc 5 : Corrélations et VIF
+
+# Afficher les corrélations et les nuages de points entre prédicteurs.
+X = d[["log_gdp", "PA_land", "prec_1000", "log_co2_hab", "log_pop_dens"]]
+print(X.corr())
+pd.plotting.scatter_matrix(X, figsize=(10, 10), color="#397CA4", alpha=0.5)
+plt.show()
+
+# Ajouter une colonne constante, puis calculer le VIF de chaque prédicteur.
+X_constante = sm.add_constant(X)
+vif = {}
+for j, variable in enumerate(X.columns):
+    vif[variable] = variance_inflation_factor(X_constante.to_numpy(), j + 1)
+print(pd.Series(vif, name="VIF"))
+```
+
+Le VIF quantifie l’inflation de variance des coefficients due à la colinéarité. Un seuil universel ne remplace pas l’examen des variables et de la question. Des prédicteurs corrélés compliquent aussi l’interprétation des importances et des courbes des modèles d’arbres.
+
+# Régression linéaire multiple (LMR)
+
+```{=html}
+<div class="cours-video">
+  <video id="video-s7-2" class="video-js vjs-big-play-centered" data-cours-video data-media-file="session_7_LMR.mp4" controls preload="metadata" playsinline aria-label="Régression linéaire multiple">
+    <source src="https://mediaserver.unige.ch/proxy/323158/VaCi8Nlgw7sTs6aM.mp4?from_player=true" type="video/mp4">
+    <track kind="subtitles" src="assets/video/sous-titres/session_7_LMR.fr.vtt" srclang="fr" label="Français" default>
+    <track kind="subtitles" src="assets/video/sous-titres/session_7_LMR.en.vtt" srclang="en" label="English">
+  </video>
+  <div class="cours-video-erreur" role="status" hidden><p>La vidéo n'a pas pu être chargée.</p><button class="cours-video-reessayer">Réessayer</button></div>
+</div>
+<p class="s7-video-links"><a href="https://mediaserver.unige.ch/proxy/323158/VaCi8Nlgw7sTs6aM.mp4?width=1920&height=1080&start=0">Ouvrir la vidéo</a></p>
+```
+
+## Un plan dans l’espace des prédicteurs
+
+$$E(Y\mid X)=\beta_0+\beta_1\log_{10}(PIB)+\beta_2 PA+\beta_3 P.$$
+
+Le modèle est linéaire en ses coefficients. La transformation du PIB est définie avant les ajustements. Une augmentation de 1 sur l’échelle `log_gdp` correspond à multiplier le PIB par habitant par 10. L’additivité signifie que l’effet d’un prédicteur ne varie pas avec les autres dans cette formule.
+
+[]{#bloc-6}
+
+```{python}
+#| label: lmr
+# Bloc 6 : Régression linéaire et sélection
+
+# Ajuster un premier modèle avec les cinq prédicteurs.
+predicteurs = ["log_gdp", "PA_land", "prec_1000", "log_co2_hab", "log_pop_dens"]
+formule = "lex ~ " + " + ".join(predicteurs)
+m_lm = ols(formule, data=d).fit()
+print(m_lm.summary())
+
+# Utiliser selection_aic, fournie dans outils_session7.py, pour comparer les modèles.
+# Elle ajoute ou retire des prédicteurs tant que cela réduit l'AIC.
+m_lm_step = selection_aic(d, "lex", predicteurs)
+print(m_lm_step.selection_aic_table)
+print(m_lm_step.summary())
+print(m_lm_step.conf_int())
+
+# Comparer les résidus et leur écart-type dans le modèle complet et le modèle retenu.
+print(pd.DataFrame({"Complet": m_lm.resid, "Retenu": m_lm_step.resid}).describe())
+print("Écarts-types résiduels :", np.sqrt(m_lm.mse_resid), np.sqrt(m_lm_step.mse_resid))
+```
+
+::: {.callout-note title="Précision par rapport au support"}
+L’inférence gaussienne classique suppose la normalité des erreurs conditionnelles, et non obligatoirement celle de la variable $Y$ prise dans son ensemble. Un modèle linéaire peut aussi inclure des interactions ou des polynômes : sa surface n’est alors plus nécessairement un plan.
+:::
+
+## Diagnostiquer le modèle
+
+[]{#bloc-7}
+
+```{python}
+#| label: diagnostic-lm
+#| fig-width: 9
+#| fig-height: 8
+# Bloc 7 : Diagnostics de la régression
+
+# Récupérer les écarts entre observations et prédictions, et les mesures d'influence.
+influence_lm = m_lm_step.get_influence()
+residus = m_lm_step.resid
+residus_standardises = influence_lm.resid_studentized_internal
+valeurs_ajustees = m_lm_step.fittedvalues
+
+# Tracer quatre graphiques pour repérer des écarts aux hypothèses du modèle.
+fig, axes = plt.subplots(2, 2, figsize=(10, 8))
+axes[0, 0].scatter(valeurs_ajustees, residus, alpha=0.6)
+axes[0, 0].axhline(0, linestyle="--", color="grey")
+axes[0, 0].set(xlabel="Valeurs ajustées", ylabel="Résidus")
+sm.qqplot(residus_standardises, line="45", ax=axes[0, 1])
+axes[1, 0].scatter(valeurs_ajustees, np.sqrt(np.abs(residus_standardises)), alpha=0.6)
+axes[1, 0].set(xlabel="Valeurs ajustées", ylabel="Racine de |résidu standardisé|")
+axes[1, 1].scatter(influence_lm.hat_matrix_diag, residus_standardises, alpha=0.6)
+axes[1, 1].axhline(0, linestyle="--", color="grey")
+axes[1, 1].set(xlabel="Levier", ylabel="Résidus standardisés")
+fig.tight_layout()
+plt.show()
+
+# Afficher les huit pays qui influencent le plus le modèle selon la distance de Cook.
+influence = pd.DataFrame({"pays": d["name"], "Cook": influence_lm.cooks_distance[0],
+                          "levier": influence_lm.hat_matrix_diag})
+print(influence.sort_values("Cook", ascending=False).head(8))
+```
+
+Rechercher une courbure résiduelle, une variance changeante, des écarts aux queues du QQ-plot et des pays influents. Une valeur influente doit être vérifiée et faire l’objet d’une analyse de sensibilité ; elle ne doit pas être supprimée automatiquement.
+
+# GLM : distribution et fonction de lien
+
+```{=html}
+<div class="cours-video">
+  <video id="video-s7-3" class="video-js vjs-big-play-centered" data-cours-video data-media-file="session_7_GLM.mp4" controls preload="metadata" playsinline aria-label="Modèles linéaires généralisés">
+    <source src="https://mediaserver.unige.ch/proxy/323157/zu4daCL7F4XPceJy.mp4?from_player=true" type="video/mp4">
+    <track kind="subtitles" src="assets/video/sous-titres/session_7_GLM.fr.vtt" srclang="fr" label="Français" default>
+    <track kind="subtitles" src="assets/video/sous-titres/session_7_GLM.en.vtt" srclang="en" label="English">
+  </video>
+  <div class="cours-video-erreur" role="status" hidden><p>La vidéo n'a pas pu être chargée.</p><button class="cours-video-reessayer">Réessayer</button></div>
+</div>
+<p class="s7-video-links"><a href="https://mediaserver.unige.ch/proxy/323157/zu4daCL7F4XPceJy.mp4?width=1920&height=1080&start=0">Ouvrir la vidéo</a></p>
+```
+
+## La moyenne conditionnelle sur une autre échelle
+
+Un GLM associe une famille de distribution, une relation moyenne–variance et un lien : $g(\mu)=X\beta$. La fonction de lien transforme la **moyenne conditionnelle**, elle ne correspond pas à transformer simplement toutes les valeurs observées de $Y$ avant une régression ordinaire.
+
+Pour comparer une autre structure au même problème, nous illustrons un GLM Gamma à lien log :
+
+$$\log E(Y\mid X)=X\beta,\qquad Var(Y\mid X)=\phi\mu^2.$$
+
+`lex` est strictement positive, ce qui rend ce modèle calculable. Le choix Gamma reste une hypothèse à discuter : les espérances de vie n’ont pas nécessairement un coefficient de variation conditionnel constant. La positivité seule ne le justifie pas.
+
+[]{#bloc-8}
+
+```{python}
+#| label: glm-gamma
+# Bloc 8 : GLM Gamma
+
+# Ajuster un modèle Gamma avec un lien logarithmique pour notre réponse positive.
+famille_gamma = sm.families.Gamma(link=sm.families.links.Log())
+m_glm = glm(formule, data=d, family=famille_gamma).fit(use_t=True)
+
+# Utiliser selection_aic, fournie dans outils_session7.py,
+# pour ajouter ou retirer des prédicteurs selon l'AIC.
+m_glm_step = selection_aic(d, "lex", predicteurs, famille_gamma)
+print(m_glm_step.selection_aic_table)
+print(m_glm_step.summary())
+print(pd.Series(m_glm_step.resid_deviance, name="Résidus de déviance").describe())
+print("Dispersion :", m_glm_step.scale)
+
+# Afficher par quel facteur la moyenne prédite est multipliée quand un prédicteur augmente de 1.
+print(np.exp(m_glm_step.params))
+
+# Tracer les résidus de Pearson en fonction des moyennes prédites.
+plt.scatter(m_glm_step.fittedvalues, m_glm.resid_pearson, alpha=0.6)
+plt.xlabel("Moyenne ajustée")
+plt.ylabel("Résidus de Pearson")
+plt.axhline(0, linestyle="--", color="grey")
+plt.show()
+```
+
+La LMR est elle-même un GLM gaussien à lien identité. Un modèle Gamma à lien log prédit des moyennes positives ; il ne contraint pas leurs valeurs à une borne supérieure biologiquement plausible. Nous le comparerons aux autres méthodes sur l’échelle des années.
+
+## GLM binomial avec une cible explicitement définie
+
+Pour retrouver un exemple logistique, nous définissons une variable binaire : **le pourcentage d’oiseaux menacés atteint-il 10 % ?** Ce seuil est pédagogique, sans statut biologique ou réglementaire revendiqué. Le modèle prédit l’appartenance à cette catégorie au niveau des pays, pas la probabilité qu’une espèce soit menacée.
+
+[]{#bloc-9}
+
+```{python}
+#| label: glm-binomial
+# Bloc 9 : Régression logistique
+
+# Créer une variable qui vaut 1 si le seuil de 10 est atteint, et 0 sinon.
+b = d.loc[np.isfinite(d["en_brd"])].copy()
+b["au_moins_10"] = (b["en_brd"] >= 10).astype(int)
+print(b["au_moins_10"].value_counts())
+
+# Ajuster d'abord le modèle logistique avec tous les prédicteurs.
+famille_binomiale = sm.families.Binomial()
+formule_logit = "au_moins_10 ~ " + " + ".join(predicteurs)
+m_logit = glm(formule_logit, data=b, family=famille_binomiale).fit()
+
+# Utiliser selection_aic, fournie dans outils_session7.py,
+# pour ajouter ou retirer des prédicteurs selon l'AIC.
+m_logit_step = selection_aic(b, "au_moins_10", predicteurs, famille_binomiale)
+print(m_logit_step.selection_aic_table)
+print(m_logit_step.summary())
+print(pd.Series(m_logit_step.resid_deviance, name="Résidus de déviance").describe())
+
+# Afficher les odds ratios du modèle complet et leurs intervalles approximatifs à 95 %.
+rapports = pd.DataFrame({"OR": np.exp(m_logit.params),
+    "bas": np.exp(m_logit.params - 1.96 * m_logit.bse),
+    "haut": np.exp(m_logit.params + 1.96 * m_logit.bse)})
+print(rapports)
+
+# Afficher la plus petite et la plus grande probabilité prédites par le modèle retenu.
+probabilites = m_logit_step.predict(b)
+print(probabilites.min(), probabilites.max())
+```
+
+$$\operatorname{logit}(p)=\log\frac{p}{1-p}=X\beta,\qquad p=\frac{1}{1+e^{-X\beta}}.$$
+
+Une surface plane sur l’échelle du logit devient courbe sur l’échelle des probabilités. Les odds ratios ne sont pas des rapports de probabilités. La dichotomisation fait perdre de l’information et dépend du seuil choisi ; elle sert ici à enseigner le modèle binomial. Une séparation quasi complète peut rendre les coefficients instables : examiner les avertissements et les erreurs standards.
+
+# GAM : des effets lisses pénalisés
+
+```{=html}
+<div class="cours-video">
+  <video id="video-s7-4" class="video-js vjs-big-play-centered" data-cours-video data-media-file="session_7_GAM.mp4" controls preload="metadata" playsinline aria-label="Modèles additifs généralisés">
+    <source src="https://mediaserver.unige.ch/proxy/323156/gApOc4N97MZfg3gq.mp4?from_player=true" type="video/mp4">
+    <track kind="subtitles" src="assets/video/sous-titres/session_7_GAM.fr.vtt" srclang="fr" label="Français" default>
+    <track kind="subtitles" src="assets/video/sous-titres/session_7_GAM.en.vtt" srclang="en" label="English">
+  </video>
+  <div class="cours-video-erreur" role="status" hidden><p>La vidéo n'a pas pu être chargée.</p><button class="cours-video-reessayer">Réessayer</button></div>
+</div>
+<p class="s7-video-links"><a href="https://mediaserver.unige.ch/proxy/323156/gApOc4N97MZfg3gq.mp4?width=1920&height=1080&start=0">Ouvrir la vidéo</a></p>
+```
+
+## Une forme apprise avec contrôle de la complexité
+
+$$E(Y\mid X)=\beta_0+s_1(\log_{10}PIB)+s_2(PA)+s_3(P).$$
+
+Chaque fonction lisse est représentée par une base de fonctions et une pénalisation de sa complexité. La pénalisation est choisie par validation croisée généralisée (GCV), afin de rechercher un compromis entre l’ajustement aux observations et la complexité des courbes. Il ne s’agit pas de laisser la courbe suivre chaque point. Les degrés de liberté effectifs (`edf`) décrivent la complexité estimée ; une valeur proche de 1 indique une forme proche d’une droite.
+
+[]{#bloc-10}
+
+```{python}
+#| label: gam
+# Bloc 10 : Ajuster un GAM
+vars_x = ["log_gdp", "prec_1000", "log_co2_hab", "log_pop_dens"]
+
+# Définir ici notre fonction pour ajuster un GAM.
+def ajuster_gam(donnees):
+
+    # Préparer les fonctions cubiques qui serviront à construire les courbes.
+    base = CubicSplines(donnees[vars_x].to_numpy(), df=[5, 5, 5, 5])
+    meilleur = None
+
+    # Essayer plusieurs niveaux de pénalisation et garder celui dont la GCV est la plus faible.
+    for alpha in np.logspace(-4, 4, 17):
+        modele = GLMGam(donnees["lex"].to_numpy(),
+            exog=np.ones((len(donnees), 1)), smoother=base, alpha=alpha).fit()
+        if meilleur is None or modele.gcv < meilleur.gcv:
+            meilleur = modele
+    return meilleur
+
+# Utiliser notre fonction ajuster_gam, définie ci-dessus, puis afficher les résultats.
+m_gam = ajuster_gam(d)
+print(m_gam.summary())
+r2_gam = 1 - np.sum(m_gam.resid_response ** 2) / np.sum((d["lex"] - d["lex"].mean()) ** 2)
+r2_ajuste = 1 - (1 - r2_gam) * (len(d) - 1) / (len(d) - m_gam.edf.sum())
+print("R² ajusté :", r2_ajuste, "Déviance expliquée :", 1 - m_gam.deviance / m_gam.null_deviance)
+print("Pénalisation :", m_gam.model.alpha[0], "GCV :", m_gam.gcv)
+print("Convergence de l’ajustement :", m_gam.converged)
+
+# Utiliser diagnostic_gam, fournie dans outils_session7.py, pour vérifier les effets.
+# Elle renvoie trois tableaux : effets, dimension des courbes et concurvité.
+# Le premier résume leur complexité et les tests approximatifs d'un effet nul.
+effets, dimension, concurvite = diagnostic_gam(m_gam, d[vars_x])
+print(effets)
+
+# Tracer chaque effet, centré autour de zéro, avec son intervalle approximatif.
+fig, axes = plt.subplots(2, 2, figsize=(10, 7))
+for j, variable in enumerate(vars_x):
+    m_gam.plot_partial(j, include_constant=False, ax=axes.flat[j])
+    axes.flat[j].set(xlabel=variable, ylabel="Contribution centrée (années)")
+fig.tight_layout()
+plt.show()
+```
+
+[]{#bloc-11}
+
+```{python}
+#| label: diagnostic-gam
+# Bloc 11 : Diagnostics du GAM
+
+# Comparer les résidus à une loi normale, puis regarder leur répartition et les prédictions.
+residus_gam = np.asarray(m_gam.resid_response)
+fig, axes = plt.subplots(2, 2, figsize=(10, 8))
+sm.qqplot(residus_gam, line="s", ax=axes[0, 0])
+axes[0, 1].scatter(m_gam.fittedvalues, residus_gam, alpha=0.6)
+axes[0, 1].axhline(0, linestyle="--", color="grey")
+axes[0, 1].set(xlabel="Valeurs ajustées", ylabel="Résidus")
+axes[1, 0].hist(residus_gam, bins=20, edgecolor="white")
+axes[1, 0].set(xlabel="Résidus", ylabel="Nombre de pays")
+axes[1, 1].scatter(m_gam.fittedvalues, d["lex"], alpha=0.6)
+axes[1, 1].set(xlabel="Valeurs ajustées", ylabel="Espérance de vie observée")
+fig.tight_layout()
+plt.show()
+
+# Reprendre le tableau dimension calculé par diagnostic_gam au bloc précédent.
+# k' indique la souplesse disponible ; edf, la complexité de la courbe ajustée.
+# Un petit k-index avec une petite p-valeur peut signaler une tendance encore mal décrite.
+print(dimension)
+
+# Afficher aussi le tableau de concurvité : les autres effets peuvent-ils reproduire un effet ?
+# Plus un indice est proche de 1, plus les effets risquent de se confondre.
+print(concurvite)
+```
+
+Les courbes montrent des contributions centrées sur l’échelle du prédicteur linéaire. Le k-index compare les écarts entre résidus voisins à leur dispersion globale. Une petite valeur, accompagnée d’une petite p-valeur, peut signaler qu’une forme reste mal décrite ; elle n’impose pas à elle seule d’augmenter la dimension de la base. Les tests des effets lisses sont approximatifs et ne prennent pas en compte toute l’incertitude de sélection du lissage. La concurvité est une généralisation de la colinéarité aux fonctions lisses.
+
+# BRT : arbres de régression boostés
+
+```{=html}
+<div class="cours-video">
+  <video id="video-s7-5" class="video-js vjs-big-play-centered" data-cours-video data-media-file="session_7_BRT.mp4" controls preload="metadata" playsinline aria-label="Arbres de régression boostés">
+    <source src="https://mediaserver.unige.ch/proxy/323165/8f2pqZFuPPvautg6.mp4?from_player=true" type="video/mp4">
+    <track kind="subtitles" src="assets/video/sous-titres/session_7_BRT.fr.vtt" srclang="fr" label="Français" default>
+    <track kind="subtitles" src="assets/video/sous-titres/session_7_BRT.en.vtt" srclang="en" label="English">
+  </video>
+  <div class="cours-video-erreur" role="status" hidden><p>La vidéo n'a pas pu être chargée.</p><button class="cours-video-reessayer">Réessayer</button></div>
+</div>
+<p class="s7-video-links"><a href="https://mediaserver.unige.ch/proxy/323165/8f2pqZFuPPvautg6.mp4?width=1920&height=1080&start=0">Ouvrir la vidéo</a></p>
+```
+
+## Corriger progressivement les erreurs
+
+Le boosting construit des arbres successifs afin de réduire une fonction de perte. Pour notre réponse continue, on minimise ici une perte quadratique (`loss="squared_error"`). La profondeur contrôle les interactions possibles. Le taux d’apprentissage réduit la contribution de chaque nouvel arbre.
+
+Dans la vidéo, la somme d’arbres est illustrée sur l’échelle du logit pour une réponse binaire. Pour le problème continu ci-dessous, elle prédit directement l’espérance de vie.
+
+[]{#bloc-12}
+
+```{python}
+#| label: brt
+# Bloc 12 : Arbres boostés
+formule2 = "lex ~ log_gdp + prec_1000 + log_co2_hab + log_pop_dens"
+
+# Limiter chaque arbre à trois feuilles, donc à deux divisions au maximum.
+# Construire 1 500 arbres successifs, chacun apportant une petite correction.
+m_brt = GradientBoostingRegressor(loss="squared_error", n_estimators=1500,
+    max_depth=None, max_leaf_nodes=3, learning_rate=0.01,
+    min_samples_leaf=10, subsample=0.7, random_state=501)
+m_brt.fit(d[vars_x], d["lex"])
+
+# Afficher l'importance des prédicteurs, de la plus grande à la plus petite (total : 100 %).
+importance_brt = pd.Series(100 * m_brt.feature_importances_, index=vars_x)
+print(importance_brt.sort_values(ascending=False))
+```
+
+Les 1 500 arbres, la profondeur 2 et le taux .01 sont des choix pédagogiques fixés à l’avance, pas des paramètres optimisés pour ces données. Un petit taux d’apprentissage demande souvent davantage d’arbres. La profondeur 2 autorise des interactions entre deux variables. Le nombre d’arbres constitue lui aussi un paramètre de régularisation.
+
+# RF : forêt aléatoire
+
+```{=html}
+<div class="cours-video">
+  <video id="video-s7-6" class="video-js vjs-big-play-centered" data-cours-video data-media-file="session_7_RF.mp4" controls preload="metadata" playsinline aria-label="Forêt aléatoire">
+    <source src="https://mediaserver.unige.ch/proxy/323168/SclavonMzvpBIcik.mp4?from_player=true" type="video/mp4">
+    <track kind="subtitles" src="assets/video/sous-titres/session_7_RF.fr.vtt" srclang="fr" label="Français" default>
+    <track kind="subtitles" src="assets/video/sous-titres/session_7_RF.en.vtt" srclang="en" label="English">
+  </video>
+  <div class="cours-video-erreur" role="status" hidden><p>La vidéo n'a pas pu être chargée.</p><button class="cours-video-reessayer">Réessayer</button></div>
+</div>
+<p class="s7-video-links"><a href="https://mediaserver.unige.ch/proxy/323168/SclavonMzvpBIcik.mp4?width=1920&height=1080&start=0">Ouvrir la vidéo</a></p>
+```
+
+## Moyenner des arbres diversifiés
+
+La forêt construit de nombreux arbres sur des rééchantillonnages, en limitant aléatoirement les variables candidates à chaque division. En régression, elle moyenne les prédictions des arbres. Cette diversification réduit leur corrélation et la variance de la moyenne.
+
+[]{#bloc-13}
+
+```{python}
+#| label: rf
+# Bloc 13 : Forêt aléatoire
+
+# Construire 500 arbres en essayant deux prédicteurs tirés au hasard à chaque division.
+m_rf = RandomForestRegressor(n_estimators=500, max_features=2,
+    min_samples_split=5, bootstrap=True, oob_score=True,
+    random_state=502, n_jobs=1)
+m_rf.fit(d[vars_x], d["lex"])
+print(m_rf)
+print("Nombre de pays :", len(d), "Nombre de prédicteurs :", len(vars_x))
+
+# Utiliser importance_oob, fournie dans outils_session7.py, pour mesurer l'importance.
+# Elle mélange les valeurs d'un prédicteur et regarde si l'erreur augmente,
+# sur les pays non utilisés par chaque arbre (OOB), puis fait la moyenne entre arbres.
+importance_rf = importance_oob(m_rf, d[vars_x], d["lex"])
+print(importance_rf.sort_values(ascending=False))
+
+# Mesurer l'erreur des prédictions de la forêt sur les pays laissés de côté par les arbres.
+erreur_oob = np.mean((d["lex"] - m_rf.oob_prediction_) ** 2)
+print("MSE OOB :", erreur_oob, "RMSE OOB :", np.sqrt(erreur_oob))
+print("R² OOB :", m_rf.oob_score_)
+```
+
+Les importances ne donnent ni signe d’effet, ni relation causale. L’importance par permutation dépend de la métrique et des prédicteurs corrélés. L’importance BRT fondée sur les améliorations des divisions et l’importance RF par permutation n’ont pas la même définition ; leurs valeurs brutes ne se comparent pas entre méthodes.
+
+# Comparer la prédiction par validation croisée
+
+## Même cible, mêmes observations, mêmes plis
+
+Une erreur sur les données ayant servi à ajuster un modèle est optimiste. Une validation croisée à cinq plis ajuste chaque modèle sur environ 80 % des pays et prédit les 20 % restants. Chaque pays reçoit une prédiction hors ajustement.
+
+Nous comparons **LMR, GLM Gamma, GAM gaussien, BRT et RF** pour la même réponse `lex`, avec les mêmes prédicteurs et les mêmes observations. Le GLM binomial répond à d’autres questions et reste hors de ce classement.
+
+[]{#bloc-14}
+
+```{python}
+#| label: fonctions-modeles
+# Bloc 14 : Fonctions de modélisation
+
+# Définir ici une fonction qui ajuste les cinq modèles sur les pays fournis.
+def ajuster(train, graine=1):
+    modeles = {}
+    modeles["LMR"] = ols(formule2, data=train).fit()
+    modeles["GLM_Gamma"] = glm(formule2, data=train, family=famille_gamma).fit()
+
+    # Réutiliser la fonction ajuster_gam que nous avons définie au bloc 10.
+    modeles["GAM"] = ajuster_gam(train)
+    modeles["BRT"] = GradientBoostingRegressor(loss="squared_error", n_estimators=1500,
+        max_depth=None, max_leaf_nodes=3, learning_rate=0.01,
+        min_samples_leaf=10, subsample=0.7, random_state=graine)
+    modeles["BRT"].fit(train[vars_x], train["lex"])
+    modeles["RF"] = RandomForestRegressor(n_estimators=500, max_features=2,
+        min_samples_split=5, random_state=graine, n_jobs=1)
+    modeles["RF"].fit(train[vars_x], train["lex"])
+    return modeles
+
+# Définir ici une seconde fonction qui regroupe les prédictions des cinq modèles.
+def predire(modeles, test):
+    predictions = pd.DataFrame(index=test.index)
+    predictions["LMR"] = np.asarray(modeles["LMR"].predict(test))
+    predictions["GLM_Gamma"] = np.asarray(modeles["GLM_Gamma"].predict(test))
+
+    # Utiliser predire_gam, fournie dans outils_session7.py,
+    # pour calculer les prédictions du GAM sur ces pays.
+    predictions["GAM"] = predire_gam(modeles["GAM"], test[vars_x])
+    predictions["BRT"] = modeles["BRT"].predict(test[vars_x])
+    predictions["RF"] = modeles["RF"].predict(test[vars_x])
+    return predictions
+```
+
+[]{#bloc-15}
+
+```{python}
+#| label: validation-croisee
+# Bloc 15 : Validation croisée
+K = 5
+
+# Répartir les pays en cinq groupes de tailles aussi proches que possible.
+# Mélanger les numéros de groupe ; la graine permet de retrouver le même tirage.
+pli = np.arange(len(d)) % K + 1
+np.random.default_rng(601).shuffle(pli)
+noms_modeles = ["LMR", "GLM_Gamma", "GAM", "BRT", "RF"]
+pred_oof = pd.DataFrame(np.nan, index=d.index, columns=noms_modeles)
+reference_oof = np.full(len(d), np.nan)
+
+# À chaque tour, garder un groupe de côté et ajuster les modèles sur les quatre autres.
+for k in range(1, K + 1):
+    train = d.loc[pli != k]
+    test = d.loc[pli == k]
+
+    # Réutiliser les fonctions ajuster et predire définies au bloc 14.
+    fits = ajuster(train, graine=610 + k)
+    pred_oof.loc[pli == k] = predire(fits, test)
+
+    # Comme référence simple, prédire la moyenne des pays utilisés pour l'ajustement.
+    reference_oof[pli == k] = train["lex"].mean()
+rmse_reference = np.sqrt(np.mean((d["lex"] - reference_oof) ** 2))
+
+# Définir ici une fonction pour calculer les trois mesures de qualité des prédictions.
+def metriques(y, p):
+    return {"RMSE": np.sqrt(np.mean((y - p) ** 2)), "MAE": np.mean(np.abs(y - p)),
+            "R2_predictif": 1 - np.sum((y - p) ** 2) / np.sum((y - np.mean(y)) ** 2)}
+
+# Calculer ces mesures pour chaque modèle et classer les résultats par RMSE.
+scores = pd.DataFrame(index=noms_modeles, columns=["RMSE", "MAE", "R2_predictif"], dtype=float)
+for nom in noms_modeles:
+    scores.loc[nom] = metriques(d["lex"], pred_oof[nom])
+print("Scores hors ajustement ; RMSE et MAE en années.")
+print(scores.sort_values("RMSE").round(3))
+print("RMSE de la moyenne d’apprentissage :", rmse_reference)
+```
+
+La RMSE pénalise davantage les grandes erreurs que la MAE. Le $R^2$ prédictif ci-dessus utilise la variance autour de la moyenne globale pour son dénominateur ; il peut être négatif. La référence opérationnelle est également fournie séparément : elle prédit la moyenne du seul ensemble d’apprentissage à chaque pli. Ce $R^2$ n’est pas le carré de la corrélation observé–prédit.
+
+[]{#bloc-16}
+
+```{python}
+#| label: fig-validation
+#| fig-width: 10
+#| fig-height: 6
+# Bloc 16 : Comparer les prédictions
+
+# Comparer les valeurs observées aux prédictions faites sans utiliser ces pays pour l'ajustement.
+# Sur la diagonale, la prédiction est exactement égale à la valeur observée.
+fig, axes = plt.subplots(2, 3, figsize=(12, 8))
+for j, nom in enumerate(noms_modeles):
+    ax = axes.flat[j]
+    ax.scatter(d["lex"], pred_oof[nom], alpha=0.6, color="#397CA4")
+    limites = [min(d["lex"].min(), pred_oof[nom].min()),
+               max(d["lex"].max(), pred_oof[nom].max())]
+    ax.plot(limites, limites, linestyle="--", color="grey")
+    ax.text(0.04, 0.92, "R² = " + str(round(scores.loc[nom, "R2_predictif"], 3)),
+            transform=ax.transAxes)
+    ax.set(title=nom, xlabel="Espérance de vie observée (années)",
+           ylabel="Prédiction hors ajustement (années)")
+    ax.set_aspect("equal", adjustable="box")
+axes.flat[5].axis("off")
+fig.tight_layout()
+plt.show()
+```
+
+Les cinq modèles aboutissent ici à des prédictions assez similaires mais généralement, plus le modèle est complexe, plus il améiore les prédictions. Il faut toutefois faire atttention à ne pas sur-calibrer les modèles et tâcher d'obtenir le meilleur modèle avec le minimum de complexité.
+
+# Courbes de réponse et surfaces 3D
+
+## Comparer les formes sur les mêmes axes
+
+Nous réutilisons les modèles ajustés à tous les pays pour **décrire leurs formes**, après l’évaluation hors ajustement. On fait varier un prédicteur en maintenant les autres à leur médiane. Il s’agit de coupes conditionnelles du modèle, et non de moyennes de dépendance partielle ni d’effets causaux.
+
+[]{#bloc-17}
+
+```{python}
+#| label: coupes-reponse
+# Bloc 17 : Coupes de réponse
+
+# Reprendre les modèles ajustés sur tous les pays pour comparer la forme de leurs prédictions.
+modeles_complets = {"LMR": m_lm_step, "GLM_Gamma": m_glm_step,
+                    "GAM": m_gam, "BRT": m_brt, "RF": m_rf}
+fig, axes = plt.subplots(2, 2, figsize=(11, 8))
+for j, variable in enumerate(vars_x):
+
+    # Faire varier une seule variable et garder les autres valeurs du premier pays.
+    grille = pd.concat([d.iloc[[0]]] * 100, ignore_index=True)
+    grille[variable] = np.linspace(d[variable].quantile(0.025), d[variable].quantile(0.975), 100)
+
+    # Réutiliser notre fonction predire du bloc 14 sur cette nouvelle grille.
+    predictions = predire(modeles_complets, grille)
+    ax = axes.flat[j]
+    for nom in noms_modeles:
+        ax.plot(grille[variable], predictions[nom], label=nom)
+    ax.set(xlabel=variable, ylabel="Espérance de vie prédite (années)")
+axes.flat[0].legend()
+fig.tight_layout()
+plt.show()
+```
+
+Les arbres produisent des paliers, le GAM des effets lisses, la LMR une droite sur chacune de ces échelles. Le lien log du GLM Gamma introduit une courbure sur l’échelle des années. Une coupe peut représenter une combinaison de covariables peu ou pas observée ; elle doit être interprétée avec prudence.
+
+## Surfaces de réponse avec Matplotlib
+
+Les surfaces utilisent les mêmes axes : PIB, surface protégée et moyenne prédite. Les précipitations restent à leur médiane. Les limites 5–95 % réduisent les extrêmes, sans garantir que toutes les combinaisons de la grille existent dans les observations.
+
+[]{#bloc-18}
+
+```{python}
+#| label: surfaces-3d
+#| fig-width: 11
+#| fig-height: 8
+# Bloc 18 : Surfaces de réponse
+
+# Créer les axes de la grille en laissant de côté les 5 % les plus bas et les 5 % les plus hauts.
+x1 = np.linspace(d["log_gdp"].quantile(0.05), d["log_gdp"].quantile(0.95), 35)
+x2 = np.linspace(d["log_co2_hab"].quantile(0.05), d["log_co2_hab"].quantile(0.95), 35)
+xx1, xx2 = np.meshgrid(x1, x2, indexing="ij")
+grille = pd.DataFrame({"log_gdp": xx1.ravel(), "log_pop_dens": xx2.ravel()})
+grille["log_co2_hab"] = d["log_co2_hab"].median()
+grille["prec_1000"] = d["prec_1000"].median()
+
+# Garder la densité de population à sa médiane.
+grille["log_pop_dens"] = d["log_pop_dens"].median()
+
+# Utiliser notre fonction predire du bloc 14, puis choisir une même échelle verticale.
+surfaces = predire(modeles_complets, grille)
+zlim = [surfaces.min().min(), surfaces.max().max()]
+
+# Dessiner une surface pour chaque modèle.
+fig = plt.figure(figsize=(13, 9))
+for j, nom in enumerate(noms_modeles):
+    ax = fig.add_subplot(2, 3, j + 1, projection="3d")
+    z = surfaces[nom].to_numpy().reshape(len(x1), len(x2))
+    ax.plot_surface(xx1, xx2, z, color="lightblue", linewidth=0)
+    ax.set(title=nom, xlabel="log10 PIB", ylabel="CO2", zlabel="Années", zlim=zlim)
+    ax.view_init(elev=25, azim=40)
+ax = fig.add_subplot(2, 3, 6)
+ax.axis("off")
+ax.text(0.5, 0.65, "Précipitations et population fixées\nà la médiane", ha="center")
+ax.text(0.5, 0.35, "Comparer la forme,\npas la performance d'ajustement", ha="center")
+fig.tight_layout(pad=3.0)
+plt.show()
+```
+
+Une RF ne prolonge pas une tendance linéaire au-delà de ses plages d’apprentissage ; les arbres prédisent à partir des feuilles disponibles. Un GAM ou un GLM peut extrapoler numériquement, mais cette extrapolation peut être scientifiquement erronée. Les surfaces ne représentent pas l’incertitude.
+
+# Synthèse et compte rendu
+
+```{=html}
+<div class="cours-video">
+  <video id="video-s7-7" class="video-js vjs-big-play-centered" data-cours-video data-media-file="session_7_comparaison1.mp4" controls preload="metadata" playsinline aria-label="Synthèse des modèles">
+    <source src="https://mediaserver.unige.ch/proxy/323166/A27DSHig8EwMdwc4.mp4?from_player=true" type="video/mp4">
+    <track kind="subtitles" src="assets/video/sous-titres/session_7_comparaison1.fr.vtt" srclang="fr" label="Français" default>
+    <track kind="subtitles" src="assets/video/sous-titres/session_7_comparaison1.en.vtt" srclang="en" label="English">
+  </video>
+  <div class="cours-video-erreur" role="status" hidden><p>La vidéo n'a pas pu être chargée.</p><button class="cours-video-reessayer">Réessayer</button></div>
+</div>
+<p class="s7-video-links"><a href="https://mediaserver.unige.ch/proxy/323166/A27DSHig8EwMdwc4.mp4?width=1920&height=1080&start=0">Ouvrir la vidéo</a></p>
+```
+
+| Famille | Structure de la moyenne | Atout pédagogique | Limite à examiner |
+|----|----|----|----|
+| LMR | Combinaison linéaire | Coefficients et diagnostics accessibles | Additivité, variance et extrapolation |
+| GLM | Combinaison linéaire sur le lien | Support et relation moyenne–variance explicites | Famille et lien adaptés |
+| GAM | Somme de fonctions lisses sur le lien | Non-linéarités régularisées | Complexité, concurvité et bords |
+| BRT | Arbres ajoutés successivement | Non-linéarités et interactions | Réglages et surapprentissage |
+| RF | Moyenne d’arbres diversifiés | Prédiction souple et erreur OOB | Extrapolation et interprétation |
+
+# Conclusions
+
+```{=html}
+<div class="cours-video">
+  <video id="video-s7-8" class="video-js vjs-big-play-centered" data-cours-video data-media-file="session_7_conclusions.mp4" controls preload="metadata" playsinline aria-label="Conclusions">
+    <source src="https://mediaserver.unige.ch/proxy/323167/WOsl6lNaEWl8VUDy.mp4?from_player=true" type="video/mp4">
+    <track kind="subtitles" src="assets/video/sous-titres/session_7_conclusions.fr.vtt" srclang="fr" label="Français" default>
+    <track kind="subtitles" src="assets/video/sous-titres/session_7_conclusions.en.vtt" srclang="en" label="English">
+  </video>
+  <div class="cours-video-erreur" role="status" hidden><p>La vidéo n'a pas pu être chargée.</p><button class="cours-video-reessayer">Réessayer</button></div>
+</div>
+<p class="s7-video-links"><a href="https://mediaserver.unige.ch/proxy/323167/WOsl6lNaEWl8VUDy.mp4?width=1920&height=1080&start=0">Ouvrir la vidéo</a></p>
+```
+
+{{< include assets/speakup-fr.qmd >}}

@@ -1,25 +1,921 @@
 ---
-title: "**Session 7** - Advanced statistical modelling: GLM, GAM, BRT…"
+title: "Predictive statistics 2: advanced regression methods"
+subtitle: "LMR, GLM, GAM, BRT and RF with country-level data"
+author: "Teaching material for Anthony Lehmann’s course"
 lang: en
-format-links: false
-toc: false
-sidebar: cours
+jupyter: python3
 format:
   html:
+    theme: cosmo
+    toc-title: "On this page"
+    toc: true
+    toc-depth: 3
+    number-sections: true
+    smooth-scroll: true
+    code-fold: false
     code-tools: false
-    css:
-      - ../../styles.css
-      - ../../cours/session-02/assets/language.css
-      - ../../assets/accueil.css
-    include-after-body:
-      - text: |
-          <script src="../../assets/site-language.js"></script>
+    embed-resources: false
+execute:
+  echo: true
+  warning: true
+  message: false
+  cache: false
 ---
-
 ```{=html}
 <div class="course-choices">
-<nav class="course-language" aria-label="Page language"><a href="index.html" lang="fr" hreflang="fr">Français</a><span aria-current="page" lang="en">English</span></nav>
+<nav class="course-language" aria-label="Course language"><a href="index.html" lang="fr">Français</a><span aria-current="page" lang="en">English</span></nav>
+<nav class="course-code" aria-label="Code language"><span aria-current="page">Python</span><a href="index-en-r.html">R</a></nav>
 </div>
 ```
 
-The content of this session will be available soon.
+
+# Objectives and organisation
+
+As we saw in the previous chapter, regression models a response $Y$ using predictors $X$. The relationship may be linear, nonlinear or include interactions. We want to understand the shapes of these models and assess how well they generalise.
+
+By the end of the session, you should be able to:
+
+- choose a distribution family and link function suited to the response;
+- fit a multiple linear regression (LMR), a GLM and a GAM;
+- distinguish boosted regression trees (BRT) from a random forest (RF);
+- interpret response curves and surfaces, while recognising their limitations;
+- compare models using the same observations held out during fitting.
+
+Country-level data provide a common thread throughout the session.
+
+# Preparation and data
+
+## Load the libraries
+
+As you saw in [Session 1](../session-01/index-en.html), a notebook (`.ipynb`) combines code, text and results, where you run the code one cell at a time. A `.py` file contains plain Python code: you can run it as a script from Anaconda Prompt with `python filename.py`, or import its functions to reuse them in a notebook.
+
+To keep the code shorter, we have prepared four functions in `outils_session7.py`. You will use them in this course and in TP7:
+
+- `selection_aic` tries adding and removing predictors step by step, keeping changes that lower AIC.
+- `predire_gam` makes predictions from a fitted GAM.
+- `diagnostic_gam` reports the complexity and tests of smooth effects, the k-index and concurvity.
+- `importance_oob` measures how much prediction error increases when a predictor is shuffled, using each tree's out-of-bag observations and averaging across trees.
+
+Save the file in the same folder as your notebook and keep the name `outils_session7.py`. The first code block imports its functions.
+
+[Download the .py file](outils_session7.py){download="outils_session7.py"}
+
+[]{#bloc-1}
+
+```{python}
+#| label: configuration
+# Block 1: Load the libraries.
+
+# Load the libraries for calculations, data tables and plots.
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+
+# Load the models and statistical tools used in the examples.
+import statsmodels.api as sm
+from statsmodels.formula.api import ols, glm
+from statsmodels.nonparametric.smoothers_lowess import lowess
+from statsmodels.stats.outliers_influence import variance_inflation_factor
+from statsmodels.gam.api import GLMGam
+from statsmodels.gam.smooth_basis import CubicSplines
+from sklearn.ensemble import GradientBoostingRegressor, RandomForestRegressor
+
+# Choose readable figure sizes and the precision of displayed numbers.
+plt.rcParams.update({"font.size": 12, "figure.figsize": (9, 5)})
+pd.set_option("display.precision", 4)
+
+# Import the four prepared functions from outils_session7.py.
+# Keep that file in the same folder as this notebook.
+from outils_session7 import selection_aic, predire_gam, diagnostic_gam, importance_oob
+```
+
+## Read the workbook
+
+In this session, we will use the [data 2025.xlsx](data/data%202025.xlsx) dataset. We use the `clean` sheet, with error codes explicitly converted to missing values. The dates and sources of the indicators are listed in `legend`: they do not necessarily all refer to 2025.
+
+[]{#bloc-2}
+
+```{python}
+#| label: importation
+# Block 2: Read the data.
+
+# Read the clean sheet. Treat the listed error codes as missing values.
+chemin = "data/data 2025.xlsx"
+pays = pd.read_excel(chemin, sheet_name="clean", na_values=["#N/A", "#VALUE!", "#DIV/0!"])
+
+# Treat region names as categories.
+pays["region"] = pays["region"].astype("category")
+
+# Display a summary of each variable.
+print(pays.describe(include="all").T)
+```
+
+We use `lex` (life expectancy, in years), `gdp_pcap` (GDP per capita, in the unit given in the legend), `PA_land` (protected land area, %) and `prec` (annual precipitation, in the unit given in the legend). These variables were chosen to teach modelling; this is neither a causal nor a comprehensive model of longevity.
+
+[]{#bloc-3}
+
+```{python}
+#| label: donnees-modele
+# Block 3: Prepare the data.
+
+# List the columns and count missing values in the variables below.
+print(pays.columns.tolist())
+variables = ["lex", "gdp_pcap", "co2", "pop", "prec"]
+print(pays[variables].isna().sum())
+
+# Keep countries with the required values and meeting the chosen criteria.
+complet = pays[variables].notna().all(axis=1)
+valides = (complet & (pays["gdp_pcap"] > 0) & (pays["lex"] > 0)
+           & (pays["pop"] >= 0) & (pays["co2"] >= 0)
+           & (pays["area_km2"] >= 1000) & (pays["prec"] > 0))
+d = pays.loc[valides].copy().reset_index(drop=True)
+
+# Calculate the logarithms of GDP, population density and CO2 per person.
+d["log_gdp"] = np.log10(d["gdp_pcap"])
+d["log_pop_dens"] = np.log10(d["pop"] / d["area_km2"])
+d["log_co2_hab"] = np.log10(d["co2"] / d["pop"])
+
+# Convert annual precipitation from millimetres to metres.
+d["prec_1000"] = d["prec"] / 1000
+
+# Check how many countries remain and inspect the prepared data.
+print("Initial countries:", len(pays), "Included:", len(d), "Excluded:", len(pays) - len(d))
+print(d[["name", "region", "lex", "log_gdp", "PA_land", "prec_1000",
+         "log_co2_hab", "log_pop_dens"]].head())
+print(d.describe(include="all").T)
+```
+
+::: {.callout-important title="Target, independence and causality"}
+Each country has the same weight. Predicting a national average is not the same as predicting an individual's lifespan. Countries are not an independent random sample: geographical proximity, history and measurement systems can create dependencies. The random validation procedures used here mainly assess interpolation among comparable countries. They demonstrate neither causality nor the ability to transfer the model to a new period or region.
+:::
+
+# Explore before fitting
+
+## Distribution of Y and shapes of the relationships
+
+```{=html}
+<div class="cours-video">
+  <video id="video-s7-1" class="video-js vjs-big-play-centered" data-cours-video data-media-file="session_7_distributions.mp4" controls preload="metadata" playsinline aria-label="Distributions and model choice">
+    <source src="https://mediaserver.unige.ch/proxy/323155/8cR5MLT7s6jypFyF.mp4?from_player=true" type="video/mp4">
+    <track kind="subtitles" src="assets/video/sous-titres/session_7_distributions.fr.vtt" srclang="fr" label="Français">
+    <track kind="subtitles" src="assets/video/sous-titres/session_7_distributions.en.vtt" srclang="en" label="English" default>
+  </video>
+  <div class="cours-video-erreur" role="status" hidden><p>The video could not be loaded.</p><button class="cours-video-reessayer">Retry</button></div>
+</div>
+<p class="s7-video-links"><a href="https://mediaserver.unige.ch/proxy/323155/8cR5MLT7s6jypFyF.mp4?width=1920&height=1080&start=0">Open video</a></p>
+```
+
+[]{#bloc-4}
+
+```{python}
+#| label: exploration
+#| fig-width: 9
+#| fig-height: 5
+# Block 4: Explore the relationships.
+
+# Show the distribution of life expectancy.
+plt.hist(d["lex"], bins=20, color="#397CA4", edgecolor="white")
+plt.xlabel("Life expectancy (years)")
+plt.ylabel("Number of countries")
+plt.show()
+
+# Choose the four predictors and their axis labels.
+variables_explorees = ["log_gdp", "log_pop_dens", "prec_1000", "log_co2_hab"]
+etiquettes = ["log10 GDP per capita", "log10 Population density",
+              "Precipitation / 1000", "log10 CO2 emissions per capita"]
+
+# Create one panel for each relationship.
+fig, axes = plt.subplots(2, 2, figsize=(10, 7))
+for j, variable in enumerate(variables_explorees):
+    ax = axes.flat[j]
+    ax.scatter(d[variable], d["lex"], alpha=0.55, color="#397CA4")
+
+    # Add a smooth curve to show the local trend.
+    lissage = lowess(d["lex"], d[variable], frac=0.75, it=0)
+    ax.plot(lissage[:, 0], lissage[:, 1], color="#BB5034")
+    ax.set(xlabel=etiquettes[j], ylabel="Life expectancy (years)")
+
+# Adjust the spacing and display the figure.
+fig.tight_layout()
+plt.show()
+```
+
+Exploratory smoothing helps us consider possible shapes; it is not a test of causality. The marginal distribution of $Y$ alone does not determine the model: its range of possible values, conditional mean and conditional variability also matter.
+
+| Response | Possible family | Common link | Example |
+|----|----|----|----|
+| Continuous, with errors of stable variance | Gaussian | Identity | LMR for `lex` |
+| Strictly positive and continuous, with variance increasing with the mean | Gamma | Log | GLM example for `lex`, to assess critically |
+| Successes out of a number of trials | Binomial | Logit | GLM |
+| Count | Poisson | Log | Number of events, if the mean and variance are compatible |
+
+A percentage alone does not provide the numbers of successes and trials required for a binomial model. The number of threatened species is not available here. We will avoid arbitrarily turning these percentages into counts.
+
+## Correlation and collinearity
+
+[]{#bloc-5}
+
+```{python}
+#| label: colinearite
+# Block 5: Correlations and VIFs.
+
+# Calculate correlations and plot the predictors in pairs.
+X = d[["log_gdp", "PA_land", "prec_1000", "log_co2_hab", "log_pop_dens"]]
+print(X.corr())
+pd.plotting.scatter_matrix(X, figsize=(10, 10), color="#397CA4", alpha=0.5)
+plt.show()
+
+# Add an intercept before calculating each predictor’s VIF.
+X_constante = sm.add_constant(X)
+vif = {}
+for j, variable in enumerate(X.columns):
+    vif[variable] = variance_inflation_factor(X_constante.to_numpy(), j + 1)
+
+# Display the VIF values, labelled by predictor.
+print(pd.Series(vif, name="VIF"))
+```
+
+The VIF measures how much collinearity inflates the variance of the coefficients. A universal threshold cannot replace an examination of the variables and the question being asked. Correlated predictors also make it harder to interpret variable importance and response curves in tree models.
+
+# Multiple linear regression (LMR)
+
+```{=html}
+<div class="cours-video">
+  <video id="video-s7-2" class="video-js vjs-big-play-centered" data-cours-video data-media-file="session_7_LMR.mp4" controls preload="metadata" playsinline aria-label="Multiple linear regression">
+    <source src="https://mediaserver.unige.ch/proxy/323158/VaCi8Nlgw7sTs6aM.mp4?from_player=true" type="video/mp4">
+    <track kind="subtitles" src="assets/video/sous-titres/session_7_LMR.fr.vtt" srclang="fr" label="Français">
+    <track kind="subtitles" src="assets/video/sous-titres/session_7_LMR.en.vtt" srclang="en" label="English" default>
+  </video>
+  <div class="cours-video-erreur" role="status" hidden><p>The video could not be loaded.</p><button class="cours-video-reessayer">Retry</button></div>
+</div>
+<p class="s7-video-links"><a href="https://mediaserver.unige.ch/proxy/323158/VaCi8Nlgw7sTs6aM.mp4?width=1920&height=1080&start=0">Open video</a></p>
+```
+
+## A plane in predictor space
+
+$$E(Y\mid X)=\beta_0+\beta_1\log_{10}(GDP)+\beta_2 PA+\beta_3 P.$$
+
+The model is linear in its coefficients. The transformation of GDP is specified before fitting. An increase of 1 on the `log_gdp` scale corresponds to multiplying GDP per capita by 10. Additivity means that, in this formula, the effect of one predictor does not vary with the others.
+
+[]{#bloc-6}
+
+```{python}
+#| label: lmr
+# Block 6: Linear regression and selection.
+
+# Choose five predictors and fit the full linear model.
+predicteurs = ["log_gdp", "PA_land", "prec_1000", "log_co2_hab", "log_pop_dens"]
+formule = "lex ~ " + " + ".join(predicteurs)
+m_lm = ols(formule, data=d).fit()
+print(m_lm.summary())
+
+# Use selection_aic from outils_session7.py to try adding and removing
+# predictors step by step, accepting changes that lower AIC.
+m_lm_step = selection_aic(d, "lex", predicteurs)
+
+# Show the models compared, the selected model and its confidence intervals.
+print(m_lm_step.selection_aic_table)
+print(m_lm_step.summary())
+print(m_lm_step.conf_int())
+
+# Compare the residuals and their standard deviations in the two models.
+print(pd.DataFrame({"Full": m_lm.resid, "Selected": m_lm_step.resid}).describe())
+print("Residual standard deviations:", np.sqrt(m_lm.mse_resid), np.sqrt(m_lm_step.mse_resid))
+```
+
+::: {.callout-note title="Clarification of the teaching material"}
+Classical Gaussian inference assumes normally distributed conditional errors, not necessarily a normally distributed $Y$ overall. A linear model can also include interactions or polynomials: its surface is then no longer necessarily a plane.
+:::
+
+## Diagnose the model
+
+[]{#bloc-7}
+
+```{python}
+#| label: diagnostic-lm
+#| fig-width: 9
+#| fig-height: 8
+# Block 7: Regression diagnostics.
+
+# Get the residuals and influence measures for the selected model.
+influence_lm = m_lm_step.get_influence()
+residus = m_lm_step.resid
+residus_standardises = influence_lm.resid_studentized_internal
+valeurs_ajustees = m_lm_step.fittedvalues
+
+# Create four panels to check the model.
+fig, axes = plt.subplots(2, 2, figsize=(10, 8))
+
+# Look for patterns in residuals as fitted values increase.
+axes[0, 0].scatter(valeurs_ajustees, residus, alpha=0.6)
+axes[0, 0].axhline(0, linestyle="--", color="grey")
+axes[0, 0].set(xlabel="Fitted values", ylabel="Residuals")
+
+# Compare the standardised residuals with a normal distribution.
+sm.qqplot(residus_standardises, line="45", ax=axes[0, 1])
+
+# Check whether the spread of residuals changes along the fitted values.
+axes[1, 0].scatter(valeurs_ajustees, np.sqrt(np.abs(residus_standardises)), alpha=0.6)
+axes[1, 0].set(xlabel="Fitted values", ylabel="Square root of |standardised residual|")
+
+# Compare residuals with leverage to spot potentially influential observations.
+axes[1, 1].scatter(influence_lm.hat_matrix_diag, residus_standardises, alpha=0.6)
+axes[1, 1].axhline(0, linestyle="--", color="grey")
+axes[1, 1].set(xlabel="Leverage", ylabel="Standardised residuals")
+
+# Adjust the spacing and display the four panels.
+fig.tight_layout()
+plt.show()
+
+# List the eight countries with the largest Cook’s distances.
+influence = pd.DataFrame({"pays": d["name"], "Cook": influence_lm.cooks_distance[0],
+                          "levier": influence_lm.hat_matrix_diag})
+print(influence.sort_values("Cook", ascending=False).head(8))
+```
+
+Look for curvature in the residuals, changing variance, deviations in the tails of the QQ plot and influential countries. An influential observation should be checked and examined through a sensitivity analysis; it should not be removed automatically.
+
+# GLM: distribution and link function
+
+```{=html}
+<div class="cours-video">
+  <video id="video-s7-3" class="video-js vjs-big-play-centered" data-cours-video data-media-file="session_7_GLM.mp4" controls preload="metadata" playsinline aria-label="Generalized linear models">
+    <source src="https://mediaserver.unige.ch/proxy/323157/zu4daCL7F4XPceJy.mp4?from_player=true" type="video/mp4">
+    <track kind="subtitles" src="assets/video/sous-titres/session_7_GLM.fr.vtt" srclang="fr" label="Français">
+    <track kind="subtitles" src="assets/video/sous-titres/session_7_GLM.en.vtt" srclang="en" label="English" default>
+  </video>
+  <div class="cours-video-erreur" role="status" hidden><p>The video could not be loaded.</p><button class="cours-video-reessayer">Retry</button></div>
+</div>
+<p class="s7-video-links"><a href="https://mediaserver.unige.ch/proxy/323157/zu4daCL7F4XPceJy.mp4?width=1920&height=1080&start=0">Open video</a></p>
+```
+
+## The conditional mean on another scale
+
+A GLM combines a distribution family, a mean–variance relationship and a link: $g(\mu)=X\beta$. The link function transforms the **conditional mean**. This is not the same as simply transforming all the observed values of $Y$ before fitting an ordinary regression.
+
+To compare another model structure for the same problem, we illustrate a Gamma GLM with a log link:
+
+$$\log E(Y\mid X)=X\beta,\qquad Var(Y\mid X)=\phi\mu^2.$$
+
+`lex` is strictly positive, which makes this model possible to fit. The Gamma family is still an assumption to discuss: life expectancies do not necessarily have a constant conditional coefficient of variation. Positive values alone do not justify this choice.
+
+[]{#bloc-8}
+
+```{python}
+#| label: glm-gamma
+# Block 8: Gamma GLM.
+
+# Fit the full Gamma model with a log link.
+famille_gamma = sm.families.Gamma(link=sm.families.links.Log())
+m_glm = glm(formule, data=d, family=famille_gamma).fit(use_t=True)
+
+# Use selection_aic from outils_session7.py to select predictors
+# by trying additions and removals that lower the Gamma model’s AIC.
+m_glm_step = selection_aic(d, "lex", predicteurs, famille_gamma)
+
+# Display the models compared, then examine the selected model and residuals.
+print(m_glm_step.selection_aic_table)
+print(m_glm_step.summary())
+print(pd.Series(m_glm_step.resid_deviance, name="Deviance residuals").describe())
+print("Dispersion:", m_glm_step.scale)
+
+# Exponentiate coefficients to obtain multiplicative ratios of means.
+print(np.exp(m_glm_step.params))
+
+# Plot the selected model’s fitted values against the full model’s Pearson residuals.
+plt.scatter(m_glm_step.fittedvalues, m_glm.resid_pearson, alpha=0.6)
+plt.xlabel("Fitted mean")
+plt.ylabel("Pearson residuals")
+plt.axhline(0, linestyle="--", color="grey")
+plt.show()
+```
+
+LMR is itself a Gaussian GLM with an identity link. A Gamma model with a log link predicts positive means; it does not constrain them to a biologically plausible upper bound. We will compare it with the other methods on the scale of years.
+
+## A binomial GLM with an explicitly defined target
+
+For a logistic regression example, we define a binary variable: **does the percentage of threatened bird species reach 10%?** This threshold is used for teaching; no biological or regulatory status is claimed for it. The model predicts whether a country belongs to this category, not the probability that a species is threatened.
+
+[]{#bloc-9}
+
+```{python}
+#| label: glm-binomial
+# Block 9: Logistic regression.
+
+# Keep countries with a recorded value and create the binary response.
+# A value of 1 means that at least 10% of bird species are threatened.
+b = d.loc[np.isfinite(d["en_brd"])].copy()
+b["au_moins_10"] = (b["en_brd"] >= 10).astype(int)
+print(b["au_moins_10"].value_counts())
+
+# Fit the full logistic model.
+famille_binomiale = sm.families.Binomial()
+formule_logit = "au_moins_10 ~ " + " + ".join(predicteurs)
+m_logit = glm(formule_logit, data=b, family=famille_binomiale).fit()
+
+# Use selection_aic from outils_session7.py to select predictors
+# by trying additions and removals that lower the logistic model’s AIC.
+m_logit_step = selection_aic(b, "au_moins_10", predicteurs, famille_binomiale)
+
+# Display the candidates, selected model and deviance residuals.
+print(m_logit_step.selection_aic_table)
+print(m_logit_step.summary())
+print(pd.Series(m_logit_step.resid_deviance, name="Deviance residuals").describe())
+
+# Calculate odds ratios and approximate Wald intervals for the full model.
+rapports = pd.DataFrame({"OR": np.exp(m_logit.params),
+    "bas": np.exp(m_logit.params - 1.96 * m_logit.bse),
+    "haut": np.exp(m_logit.params + 1.96 * m_logit.bse)})
+print(rapports)
+
+# Find the smallest and largest probabilities predicted by the selected model.
+probabilites = m_logit_step.predict(b)
+print(probabilites.min(), probabilites.max())
+```
+
+$$\operatorname{logit}(p)=\log\frac{p}{1-p}=X\beta,\qquad p=\frac{1}{1+e^{-X\beta}}.$$
+
+A plane on the logit scale becomes a curved surface on the probability scale. Odds ratios are not ratios of probabilities. Dichotomisation discards information and depends on the chosen threshold; it is used here to teach the binomial model. Quasi-complete separation can make coefficients unstable: examine the warnings and standard errors.
+
+# GAM: penalised smooth effects
+
+```{=html}
+<div class="cours-video">
+  <video id="video-s7-4" class="video-js vjs-big-play-centered" data-cours-video data-media-file="session_7_GAM.mp4" controls preload="metadata" playsinline aria-label="Generalized additive models">
+    <source src="https://mediaserver.unige.ch/proxy/323156/gApOc4N97MZfg3gq.mp4?from_player=true" type="video/mp4">
+    <track kind="subtitles" src="assets/video/sous-titres/session_7_GAM.fr.vtt" srclang="fr" label="Français">
+    <track kind="subtitles" src="assets/video/sous-titres/session_7_GAM.en.vtt" srclang="en" label="English" default>
+  </video>
+  <div class="cours-video-erreur" role="status" hidden><p>The video could not be loaded.</p><button class="cours-video-reessayer">Retry</button></div>
+</div>
+<p class="s7-video-links"><a href="https://mediaserver.unige.ch/proxy/323156/gApOc4N97MZfg3gq.mp4?width=1920&height=1080&start=0">Open video</a></p>
+```
+
+## Learning a shape while controlling complexity
+
+$$E(Y\mid X)=\beta_0+s_1(\log_{10}GDP)+s_2(PA)+s_3(P).$$
+
+Each smooth function is represented by a set of basis functions and a penalty on its complexity. The penalty is selected through generalised cross-validation (GCV), to seek a balance between fitting the observations and controlling the complexity of the curves. The aim is not to let the curve follow every point. The effective degrees of freedom (`edf`) describe the estimated complexity; a value close to 1 indicates a shape close to a straight line.
+
+[]{#bloc-10}
+
+```{python}
+#| label: gam
+# Block 10: Fit a GAM.
+
+# Choose the four predictors whose effects will be smooth curves.
+vars_x = ["log_gdp", "prec_1000", "log_co2_hab", "log_pop_dens"]
+
+# Define ajuster_gam here in the course so we can reuse it later.
+def ajuster_gam(donnees):
+
+    # Use centred cubic functions to represent each smooth effect.
+    base = CubicSplines(donnees[vars_x].to_numpy(), df=[5, 5, 5, 5])
+    meilleur = None
+
+    # Try 17 penalty values and keep the fit with the lowest GCV.
+    for alpha in np.logspace(-4, 4, 17):
+        modele = GLMGam(donnees["lex"].to_numpy(),
+            exog=np.ones((len(donnees), 1)), smoother=base, alpha=alpha).fit()
+        if meilleur is None or modele.gcv < meilleur.gcv:
+            meilleur = modele
+
+    # Return the selected GAM.
+    return meilleur
+
+# Call ajuster_gam, defined just above, to fit the model to all countries.
+m_gam = ajuster_gam(d)
+print(m_gam.summary())
+
+# Display overall fit, the selected penalty and whether fitting converged.
+r2_gam = 1 - np.sum(m_gam.resid_response ** 2) / np.sum((d["lex"] - d["lex"].mean()) ** 2)
+r2_ajuste = 1 - (1 - r2_gam) * (len(d) - 1) / (len(d) - m_gam.edf.sum())
+print("Adjusted R²:", r2_ajuste, "Deviance explained:", 1 - m_gam.deviance / m_gam.null_deviance)
+print("Penalty:", m_gam.model.alpha[0], "GCV:", m_gam.gcv)
+print("Fit converged:", m_gam.converged)
+
+# Use diagnostic_gam from outils_session7.py to calculate effect complexity,
+# approximate tests, basis-size checks and concurvity.
+effets, dimension, concurvite = diagnostic_gam(m_gam, d[vars_x])
+
+# Display the results for each smooth effect.
+print(effets)
+
+# Plot the centred smooth effects and their approximate intervals.
+fig, axes = plt.subplots(2, 2, figsize=(10, 7))
+for j, variable in enumerate(vars_x):
+    m_gam.plot_partial(j, include_constant=False, ax=axes.flat[j])
+    axes.flat[j].set(xlabel=variable, ylabel="Centred contribution (years)")
+fig.tight_layout()
+plt.show()
+```
+
+[]{#bloc-11}
+
+```{python}
+#| label: diagnostic-gam
+# Block 11: GAM diagnostics.
+
+# Get the GAM residuals and create four diagnostic panels.
+residus_gam = np.asarray(m_gam.resid_response)
+fig, axes = plt.subplots(2, 2, figsize=(10, 8))
+
+# Compare the residuals with a normal distribution.
+sm.qqplot(residus_gam, line="s", ax=axes[0, 0])
+
+# Look for patterns or changes in spread along the fitted values.
+axes[0, 1].scatter(m_gam.fittedvalues, residus_gam, alpha=0.6)
+axes[0, 1].axhline(0, linestyle="--", color="grey")
+axes[0, 1].set(xlabel="Fitted values", ylabel="Residuals")
+
+# Show the residual distribution as a histogram.
+axes[1, 0].hist(residus_gam, bins=20, edgecolor="white")
+axes[1, 0].set(xlabel="Residuals", ylabel="Number of countries")
+
+# Compare fitted life expectancy with observed life expectancy.
+axes[1, 1].scatter(m_gam.fittedvalues, d["lex"], alpha=0.6)
+axes[1, 1].set(xlabel="Fitted values", ylabel="Observed life expectancy")
+
+# Adjust the spacing and display the four panels.
+fig.tight_layout()
+plt.show()
+
+# Display the basis checks calculated by diagnostic_gam in outils_session7.py.
+# k’ is the basis size; edf describes the fitted curve’s complexity.
+# A low k-index with a low p-value may indicate a shape still poorly described.
+print(dimension)
+
+# Display concurvity, also calculated by diagnostic_gam in outils_session7.py.
+# Values near 1 mean other effects can closely reproduce this smooth effect.
+print(concurvite)
+```
+
+The curves show centred contributions on the scale of the linear predictor. The k-index compares differences between neighbouring residuals with their overall spread. A low value, together with a low p-value, may indicate that a shape is still poorly represented; this alone does not mean that the basis dimension must be increased. Tests of smooth effects are approximate and do not account for all the uncertainty involved in selecting the smoothing. Concurvity generalises collinearity to smooth functions.
+
+# BRT: boosted regression trees
+
+```{=html}
+<div class="cours-video">
+  <video id="video-s7-5" class="video-js vjs-big-play-centered" data-cours-video data-media-file="session_7_BRT.mp4" controls preload="metadata" playsinline aria-label="Boosted regression trees">
+    <source src="https://mediaserver.unige.ch/proxy/323165/8f2pqZFuPPvautg6.mp4?from_player=true" type="video/mp4">
+    <track kind="subtitles" src="assets/video/sous-titres/session_7_BRT.fr.vtt" srclang="fr" label="Français">
+    <track kind="subtitles" src="assets/video/sous-titres/session_7_BRT.en.vtt" srclang="en" label="English" default>
+  </video>
+  <div class="cours-video-erreur" role="status" hidden><p>The video could not be loaded.</p><button class="cours-video-reessayer">Retry</button></div>
+</div>
+<p class="s7-video-links"><a href="https://mediaserver.unige.ch/proxy/323165/8f2pqZFuPPvautg6.mp4?width=1920&height=1080&start=0">Open video</a></p>
+```
+
+## Progressively correcting errors
+
+Boosting builds successive trees to reduce a loss function. For our continuous response, we minimise squared error here (`loss="squared_error"`). Tree depth controls the interactions that can be represented. The learning rate reduces the contribution of each new tree.
+
+In the video, the sum of trees is illustrated on the logit scale for a binary response. For the continuous problem below, it predicts life expectancy directly.
+
+[]{#bloc-12}
+
+```{python}
+#| label: brt
+# Block 12: Boosted trees.
+
+# Keep this four-predictor formula for the later model comparison.
+formule2 = "lex ~ log_gdp + prec_1000 + log_co2_hab + log_pop_dens"
+
+# Fit 1,500 trees in sequence, with a small contribution from each tree.
+# max_leaf_nodes=3 allows at most two splits in each tree.
+m_brt = GradientBoostingRegressor(loss="squared_error", n_estimators=1500,
+    max_depth=None, max_leaf_nodes=3, learning_rate=0.01,
+    min_samples_leaf=10, subsample=0.7, random_state=501)
+m_brt.fit(d[vars_x], d["lex"])
+
+# Express importance as percentages and rank the predictors.
+importance_brt = pd.Series(100 * m_brt.feature_importances_, index=vars_x)
+print(importance_brt.sort_values(ascending=False))
+```
+
+The 1,500 trees, depth of 2 and learning rate of .01 are teaching choices fixed in advance, not parameters optimised for these data. A small learning rate often requires more trees. A depth of 2 allows interactions between two variables. The number of trees is also a regularisation parameter.
+
+# RF: random forest
+
+```{=html}
+<div class="cours-video">
+  <video id="video-s7-6" class="video-js vjs-big-play-centered" data-cours-video data-media-file="session_7_RF.mp4" controls preload="metadata" playsinline aria-label="Random forest">
+    <source src="https://mediaserver.unige.ch/proxy/323168/SclavonMzvpBIcik.mp4?from_player=true" type="video/mp4">
+    <track kind="subtitles" src="assets/video/sous-titres/session_7_RF.fr.vtt" srclang="fr" label="Français">
+    <track kind="subtitles" src="assets/video/sous-titres/session_7_RF.en.vtt" srclang="en" label="English" default>
+  </video>
+  <div class="cours-video-erreur" role="status" hidden><p>The video could not be loaded.</p><button class="cours-video-reessayer">Retry</button></div>
+</div>
+<p class="s7-video-links"><a href="https://mediaserver.unige.ch/proxy/323168/SclavonMzvpBIcik.mp4?width=1920&height=1080&start=0">Open video</a></p>
+```
+
+## Averaging diverse trees
+
+A random forest builds many trees from resampled data, randomly restricting the candidate variables at each split. In regression, it averages the trees' predictions. This diversification reduces their correlation and the variance of their average.
+
+[]{#bloc-13}
+
+```{python}
+#| label: rf
+# Block 13: Random forest.
+
+# Fit 500 trees, considering two predictors at each split.
+m_rf = RandomForestRegressor(n_estimators=500, max_features=2,
+    min_samples_split=5, bootstrap=True, oob_score=True,
+    random_state=502, n_jobs=1)
+m_rf.fit(d[vars_x], d["lex"])
+
+# Display the forest settings and the size of the data used.
+print(m_rf)
+print("Number of countries:", len(d), "Number of predictors:", len(vars_x))
+
+# Use importance_oob from outils_session7.py to shuffle each predictor.
+# Measure the error increase on each tree’s out-of-bag countries,
+# then average these increases across the trees.
+importance_rf = importance_oob(m_rf, d[vars_x], d["lex"])
+print(importance_rf.sort_values(ascending=False))
+
+# Summarise the forest’s out-of-bag prediction errors.
+erreur_oob = np.mean((d["lex"] - m_rf.oob_prediction_) ** 2)
+print("OOB MSE:", erreur_oob, "OOB RMSE:", np.sqrt(erreur_oob))
+print("OOB R²:", m_rf.oob_score_)
+```
+
+Variable importance indicates neither the direction of an effect nor a causal relationship. Permutation importance depends on the metric and on correlations between predictors. BRT importance based on improvements at splits and RF permutation importance have different definitions; their raw values cannot be compared across methods.
+
+# Compare prediction using cross-validation
+
+## Same target, same observations, same folds
+
+Error measured on the data used to fit a model is optimistic. Five-fold cross-validation fits each model on about 80% of the countries and predicts the remaining 20%. Each country receives a prediction from a model fitted without that country's observation.
+
+We compare **LMR, Gamma GLM, Gaussian GAM, BRT and RF** for the same response, `lex`, using the same predictors and observations. The binomial GLM addresses different questions and is kept out of this ranking.
+
+[]{#bloc-14}
+
+```{python}
+#| label: fonctions-modeles
+# Block 14: Modelling functions.
+
+# Define ajuster here in the course to refit all five models on training data.
+def ajuster(train, graine=1):
+
+    # Store the fitted models together in a dictionary.
+    modeles = {}
+    modeles["LMR"] = ols(formule2, data=train).fit()
+    modeles["GLM_Gamma"] = glm(formule2, data=train, family=famille_gamma).fit()
+
+    # Reuse ajuster_gam, defined in Block 10 of the course.
+    modeles["GAM"] = ajuster_gam(train)
+
+    # Fit the boosted trees using only the training countries.
+    modeles["BRT"] = GradientBoostingRegressor(loss="squared_error", n_estimators=1500,
+        max_depth=None, max_leaf_nodes=3, learning_rate=0.01,
+        min_samples_leaf=10, subsample=0.7, random_state=graine)
+    modeles["BRT"].fit(train[vars_x], train["lex"])
+
+    # Fit the random forest using the same training countries.
+    modeles["RF"] = RandomForestRegressor(n_estimators=500, max_features=2,
+        min_samples_split=5, random_state=graine, n_jobs=1)
+    modeles["RF"].fit(train[vars_x], train["lex"])
+
+    # Return the five fitted models.
+    return modeles
+
+# Define predire here in the course to collect predictions from all five models.
+def predire(modeles, test):
+
+    # Create one prediction column per model, keeping the countries’ row indices.
+    predictions = pd.DataFrame(index=test.index)
+    predictions["LMR"] = np.asarray(modeles["LMR"].predict(test))
+    predictions["GLM_Gamma"] = np.asarray(modeles["GLM_Gamma"].predict(test))
+
+    # Use predire_gam from outils_session7.py to predict with the fitted GAM.
+    predictions["GAM"] = predire_gam(modeles["GAM"], test[vars_x])
+
+    # Add the two tree models’ predictions.
+    predictions["BRT"] = modeles["BRT"].predict(test[vars_x])
+    predictions["RF"] = modeles["RF"].predict(test[vars_x])
+
+    # Return the table of predictions.
+    return predictions
+```
+
+[]{#bloc-15}
+
+```{python}
+#| label: validation-croisee
+# Block 15: Cross-validation.
+
+# Create five groups with sizes as similar as possible.
+K = 5
+pli = np.arange(len(d)) % K + 1
+
+# Shuffle the group numbers with a fixed seed to reproduce the allocation.
+np.random.default_rng(601).shuffle(pli)
+
+# Prepare empty containers for model predictions and the mean-only baseline.
+noms_modeles = ["LMR", "GLM_Gamma", "GAM", "BRT", "RF"]
+pred_oof = pd.DataFrame(np.nan, index=d.index, columns=noms_modeles)
+reference_oof = np.full(len(d), np.nan)
+
+# Hold out one group at a time and train on the other four.
+for k in range(1, K + 1):
+    train = d.loc[pli != k]
+    test = d.loc[pli == k]
+
+    # Call ajuster, defined in Block 14, to fit the five models.
+    fits = ajuster(train, graine=610 + k)
+
+    # Call predire, also defined in Block 14, to predict the held-out countries.
+    pred_oof.loc[pli == k] = predire(fits, test)
+
+    # For comparison, predict the training mean for every held-out country.
+    reference_oof[pli == k] = train["lex"].mean()
+
+# Calculate the baseline’s prediction error.
+rmse_reference = np.sqrt(np.mean((d["lex"] - reference_oof) ** 2))
+
+# Define metriques here in the course to calculate RMSE, MAE and predictive R².
+def metriques(y, p):
+    return {"RMSE": np.sqrt(np.mean((y - p) ** 2)), "MAE": np.mean(np.abs(y - p)),
+            "R2_predictif": 1 - np.sum((y - p) ** 2) / np.sum((y - np.mean(y)) ** 2)}
+
+# Use metriques, defined just above, to score every model.
+scores = pd.DataFrame(index=noms_modeles, columns=["RMSE", "MAE", "R2_predictif"], dtype=float)
+for nom in noms_modeles:
+    scores.loc[nom] = metriques(d["lex"], pred_oof[nom])
+
+# Rank models by RMSE and display the baseline for comparison.
+print("Out-of-fold scores; RMSE and MAE in years.")
+print(scores.sort_values("RMSE").round(3))
+print("RMSE of the training-mean baseline:", rmse_reference)
+```
+
+RMSE penalises large errors more strongly than MAE. The predictive $R^2$ above uses the variation around the overall mean in its denominator; it can be negative. An operational baseline is also provided separately: for each fold, it predicts the mean of the training set alone. This $R^2$ is not the squared correlation between observed and predicted values.
+
+[]{#bloc-16}
+
+```{python}
+#| label: fig-validation
+#| fig-width: 10
+#| fig-height: 6
+# Block 16: Compare predictions.
+
+# Create one panel per model to compare observed and predicted values.
+fig, axes = plt.subplots(2, 3, figsize=(12, 8))
+for j, nom in enumerate(noms_modeles):
+    ax = axes.flat[j]
+    ax.scatter(d["lex"], pred_oof[nom], alpha=0.6, color="#397CA4")
+
+    # Draw a diagonal representing predictions exactly equal to observations.
+    limites = [min(d["lex"].min(), pred_oof[nom].min()),
+               max(d["lex"].max(), pred_oof[nom].max())]
+    ax.plot(limites, limites, linestyle="--", color="grey")
+
+    # Add the predictive R² and label the axes.
+    ax.text(0.04, 0.92, "R² = " + str(round(scores.loc[nom, "R2_predictif"], 3)),
+            transform=ax.transAxes)
+    ax.set(title=nom, xlabel="Observed life expectancy (years)",
+           ylabel="Out-of-fold prediction (years)")
+    ax.set_aspect("equal", adjustable="box")
+
+# Hide the unused sixth panel and display the figure.
+axes.flat[5].axis("off")
+fig.tight_layout()
+plt.show()
+```
+
+The five models give fairly similar predictions here, but generally, the more complex the model, the more it improves predictions. We must nevertheless take care not to overfit the models and aim for the best model with the least complexity.
+
+# Response curves and 3D surfaces
+
+## Compare shapes on the same axes
+
+After evaluating predictions on held-out observations, we reuse the models fitted to all countries to **describe their shapes**. We vary one predictor while holding the others at their medians. These are conditional slices through the model, not partial dependence averages or causal effects.
+
+[]{#bloc-17}
+
+```{python}
+#| label: coupes-reponse
+# Block 17: Response slices.
+
+# Collect the models already fitted to all countries.
+modeles_complets = {"LMR": m_lm_step, "GLM_Gamma": m_glm_step,
+                    "GAM": m_gam, "BRT": m_brt, "RF": m_rf}
+
+# Create one response panel per predictor.
+fig, axes = plt.subplots(2, 2, figsize=(11, 8))
+for j, variable in enumerate(vars_x):
+
+    # Vary one predictor while keeping the other values from the first country.
+    grille = pd.concat([d.iloc[[0]]] * 100, ignore_index=True)
+    grille[variable] = np.linspace(d[variable].quantile(0.025), d[variable].quantile(0.975), 100)
+
+    # Call predire, defined in Block 14 of the course, for all five models.
+    predictions = predire(modeles_complets, grille)
+
+    # Draw one curve per model.
+    ax = axes.flat[j]
+    for nom in noms_modeles:
+        ax.plot(grille[variable], predictions[nom], label=nom)
+    ax.set(xlabel=variable, ylabel="Predicted life expectancy (years)")
+
+# Add the model legend and display the figure.
+axes.flat[0].legend()
+fig.tight_layout()
+plt.show()
+```
+
+Trees produce steps, a GAM produces smooth effects, and LMR gives a straight line on each of these scales. The Gamma GLM's log link introduces curvature on the scale of years. A slice may represent a combination of covariates that is rarely or never observed; interpret it with care.
+
+## Response surfaces with Matplotlib
+
+The surfaces use the same axes: GDP, protected area and predicted mean. Precipitation is held at its median. The 5th–95th percentile limits reduce the influence of extremes, without ensuring that every combination on the grid occurs in the observations.
+
+[]{#bloc-18}
+
+```{python}
+#| label: surfaces-3d
+#| fig-width: 11
+#| fig-height: 8
+# Block 18: Response surfaces.
+
+# Create 35 values on each horizontal axis, between the 5th and 95th percentiles.
+x1 = np.linspace(d["log_gdp"].quantile(0.05), d["log_gdp"].quantile(0.95), 35)
+x2 = np.linspace(d["log_co2_hab"].quantile(0.05), d["log_co2_hab"].quantile(0.95), 35)
+xx1, xx2 = np.meshgrid(x1, x2, indexing="ij")
+
+# Put the grid values in a table and assign the fixed predictor values.
+grille = pd.DataFrame({"log_gdp": xx1.ravel(), "log_pop_dens": xx2.ravel()})
+grille["log_co2_hab"] = d["log_co2_hab"].median()
+grille["prec_1000"] = d["prec_1000"].median()
+
+# Set the population-density column to its median.
+grille["log_pop_dens"] = d["log_pop_dens"].median()
+
+# Call predire, defined in Block 14 of the course, to predict over the grid.
+surfaces = predire(modeles_complets, grille)
+
+# Use the same vertical limits for every model.
+zlim = [surfaces.min().min(), surfaces.max().max()]
+
+# Draw one surface for each model.
+fig = plt.figure(figsize=(13, 9))
+for j, nom in enumerate(noms_modeles):
+    ax = fig.add_subplot(2, 3, j + 1, projection="3d")
+    z = surfaces[nom].to_numpy().reshape(len(x1), len(x2))
+    ax.plot_surface(xx1, xx2, z, color="lightblue", linewidth=0)
+    ax.set(title=nom, xlabel="log10 GDP", ylabel="CO2", zlabel="Years", zlim=zlim)
+    ax.view_init(elev=25, azim=40)
+
+# Use the last panel for the figure’s explanatory text.
+ax = fig.add_subplot(2, 3, 6)
+ax.axis("off")
+ax.text(0.5, 0.65, "Precipitation and population held\nat their medians", ha="center")
+ax.text(0.5, 0.35, "Compare the shape,\nnot the goodness of fit", ha="center")
+
+# Adjust the spacing and display the figure.
+fig.tight_layout(pad=3.0)
+plt.show()
+```
+
+A random forest does not extend a linear trend beyond the ranges in its training data; trees predict from the available leaves. A GAM or GLM can extrapolate numerically, but this extrapolation may be scientifically wrong. These surfaces do not represent uncertainty.
+
+# Synthesis and reporting
+
+```{=html}
+<div class="cours-video">
+  <video id="video-s7-7" class="video-js vjs-big-play-centered" data-cours-video data-media-file="session_7_comparaison1.mp4" controls preload="metadata" playsinline aria-label="Model comparison">
+    <source src="https://mediaserver.unige.ch/proxy/323166/A27DSHig8EwMdwc4.mp4?from_player=true" type="video/mp4">
+    <track kind="subtitles" src="assets/video/sous-titres/session_7_comparaison1.fr.vtt" srclang="fr" label="Français">
+    <track kind="subtitles" src="assets/video/sous-titres/session_7_comparaison1.en.vtt" srclang="en" label="English" default>
+  </video>
+  <div class="cours-video-erreur" role="status" hidden><p>The video could not be loaded.</p><button class="cours-video-reessayer">Retry</button></div>
+</div>
+<p class="s7-video-links"><a href="https://mediaserver.unige.ch/proxy/323166/A27DSHig8EwMdwc4.mp4?width=1920&height=1080&start=0">Open video</a></p>
+```
+
+| Family | Structure of the mean | Teaching strength | Limitation to examine |
+|----|----|----|----|
+| LMR | Linear combination | Accessible coefficients and diagnostics | Additivity, variance and extrapolation |
+| GLM | Linear combination on the link scale | Explicit support and mean–variance relationship | Suitability of the family and link |
+| GAM | Sum of smooth functions on the link scale | Regularised nonlinear relationships | Complexity, concurvity and boundaries |
+| BRT | Trees added successively | Nonlinear relationships and interactions | Tuning and overfitting |
+| RF | Average of diverse trees | Flexible prediction and OOB error | Extrapolation and interpretation |
+
+# Conclusions
+
+```{=html}
+<div class="cours-video">
+  <video id="video-s7-8" class="video-js vjs-big-play-centered" data-cours-video data-media-file="session_7_conclusions.mp4" controls preload="metadata" playsinline aria-label="Conclusions">
+    <source src="https://mediaserver.unige.ch/proxy/323167/WOsl6lNaEWl8VUDy.mp4?from_player=true" type="video/mp4">
+    <track kind="subtitles" src="assets/video/sous-titres/session_7_conclusions.fr.vtt" srclang="fr" label="Français">
+    <track kind="subtitles" src="assets/video/sous-titres/session_7_conclusions.en.vtt" srclang="en" label="English" default>
+  </video>
+  <div class="cours-video-erreur" role="status" hidden><p>The video could not be loaded.</p><button class="cours-video-reessayer">Retry</button></div>
+</div>
+<p class="s7-video-links"><a href="https://mediaserver.unige.ch/proxy/323167/WOsl6lNaEWl8VUDy.mp4?width=1920&height=1080&start=0">Open video</a></p>
+```
+
+{{< include assets/speakup-en.qmd >}}

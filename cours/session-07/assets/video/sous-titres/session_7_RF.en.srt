@@ -1,0 +1,93 @@
+1
+00:00:00,590 --> 00:00:05,010
+For random forests, as the name suggests,
+
+2
+00:00:05,010 --> 00:00:10,670
+these are forests built randomly. The idea
+is again to rely on
+
+3
+00:00:10,670 --> 00:00:15,310
+classification trees, but using the data we
+have
+
+4
+00:00:15,310 --> 00:00:20,930
+available, we will resample them. We saw
+this
+
+5
+00:00:20,930 --> 00:00:26,390
+with the tests: bootstrapping. Then, for
+each resample, we try
+
+6
+00:00:26,390 --> 00:00:32,130
+to generate another small classification
+tree that will
+
+7
+00:00:32,130 --> 00:00:35,670
+give us a response. Here we are
+classifying, so
+
+8
+00:00:37,210 --> 00:00:42,330
+assigning Y to one class or another. It
+could be a land-use
+
+9
+00:00:42,330 --> 00:00:45,770
+class in remote sensing, or all sorts of
+other
+
+10
+00:00:45,770 --> 00:00:49,110
+classes that we would like to try to
+estimate
+
+11
+00:00:49,110 --> 00:00:51,250
+from the available variables.
+
+12
+00:00:51,650 --> 00:00:57,170
+Each small tree therefore chooses the class
+that seems most
+
+13
+00:00:57,170 --> 00:01:02,590
+appropriate given the available dataset and
+the
+
+14
+00:01:02,590 --> 00:01:09,870
+classification tree that has been built.
+
+15
+00:01:10,030 --> 00:01:15,630
+Finally, for the values at a given site, we
+
+16
+00:01:15,630 --> 00:01:20,890
+choose the majority value across all the
+trees that have been
+
+17
+00:01:20,890 --> 00:01:22,410
+generated.
+
+18
+00:01:22,450 --> 00:01:28,150
+This type of model also gives very complex
+response curves that
+
+19
+00:01:28,150 --> 00:01:33,430
+incorporate interactions and are quite
+similar to
+
+20
+00:01:33,430 --> 00:01:35,150
+those of boosted regression trees.

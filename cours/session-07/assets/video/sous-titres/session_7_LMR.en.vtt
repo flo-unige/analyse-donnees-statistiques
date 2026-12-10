@@ -1,0 +1,113 @@
+WEBVTT
+
+1
+00:00:00.690 --> 00:00:06.350
+First, let's return to the linear model we
+saw
+
+2
+00:00:06.350 --> 00:00:10.890
+last time, in its simple linear form, with
+a single explanatory
+
+3
+00:00:10.890 --> 00:00:15.690
+variable, where we tried to explain a value
+of Y
+
+4
+00:00:15.690 --> 00:00:19.590
+using an explanatory variable, X1.
+
+5
+00:00:20.190 --> 00:00:23.310
+This first linear model can be
+
+6
+00:00:23.310 --> 00:00:29.050
+improved by adding explanatory variables:
+here, typically,
+
+7
+00:00:29.050 --> 00:00:31.070
+a second explanatory variable, X2.
+
+8
+00:00:31.250 --> 00:00:35.010
+Then, instead of modelling the equation of
+a straight line,
+
+9
+00:00:36.130 --> 00:00:40.790
+we try to model the equation of a plane.
+
+10
+00:00:43.230 --> 00:00:48.210
+The function, or model, is written as
+follows: the value of Y
+
+11
+00:00:48.210 --> 00:00:53.730
+estimated at point i is a certain value, a
+baseline
+
+12
+00:00:53.730 --> 00:00:59.270
+intercept, plus the coefficient that tilts
+our
+
+13
+00:00:59.270 --> 00:01:03.530
+surface according to the first variable,
+X1, plus
+
+14
+00:01:03.530 --> 00:01:08.770
+the slope for the second variable, X2, plus
+
+15
+00:01:08.770 --> 00:01:10.490
+the error that we will not explain.
+
+16
+00:01:11.170 --> 00:01:15.750
+With these models, we could also square the
+value of X1 or
+
+17
+00:01:15.750 --> 00:01:20.610
+X2, giving us something like a curved tile,
+a parabola with a
+
+18
+00:01:20.610 --> 00:01:26.010
+surface, thus changing the shape of the
+overall response
+
+19
+00:01:26.010 --> 00:01:27.710
+with these two variables a little.
+
+20
+00:01:29.110 --> 00:01:32.710
+What is important to remember is that, in
+principle, in a
+
+21
+00:01:32.710 --> 00:01:38.150
+linear regression model, the value of Y
+should
+
+22
+00:01:38.150 --> 00:01:42.970
+follow a normal distribution, or at least
+the associated errors,
+
+23
+00:01:44.970 --> 00:01:49.390
+the residuals, what we could not explain,
+should follow a
+
+24
+00:01:49.390 --> 00:01:52.290
+normal distribution with constant variance.

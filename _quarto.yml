@@ -42,6 +42,8 @@ project:
     - cours/session-06/index-r.qmd
     - cours/session-06/index-en-r.qmd
     - cours/session-07/index.qmd
+    - cours/session-07/index-r.qmd
+    - cours/session-07/index-en-r.qmd
     - cours/session-01/index-en.qmd
     - cours/session-03/index-en.qmd
     - cours/session-04/index-en.qmd
@@ -49,6 +51,9 @@ project:
     - cours/session-06/index-en.qmd
     - cours/session-07/index-en.qmd
   resources:
+    - cours/session-07/assets/**
+    - cours/session-07/data/**
+    - cours/session-07/*.py
     - tp/session-06/Session6_TP_Python_FR.ipynb
     - tp/session-06/Session6_TP_Python_EN.ipynb
     - tp/session-06/Session6_TP_R_FR.Rmd

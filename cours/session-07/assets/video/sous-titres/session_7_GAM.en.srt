@@ -1,0 +1,78 @@
+1
+00:00:00,340 --> 00:00:05,460
+Statisticians have plenty of imagination
+and did not stop at the
+
+2
+00:00:05,460 --> 00:00:07,520
+generalized linear model.
+
+3
+00:00:08,180 --> 00:00:13,380
+They felt that being
+
+4
+00:00:13,380 --> 00:00:18,840
+limited in the responses each variable X
+can
+
+5
+00:00:18,840 --> 00:00:24,580
+contribute to explaining Y-to lines or
+planes, or,
+
+6
+00:00:24,580 --> 00:00:27,380
+as we saw, possibly parabolas if we square
+the terms-
+
+7
+00:00:27,420 --> 00:00:28,840
+was very limiting.
+
+8
+00:00:28,840 --> 00:00:33,260
+As computing methods developed, they
+
+9
+00:00:33,260 --> 00:00:38,760
+tested whether they could replace the sum
+of
+
+10
+00:00:38,760 --> 00:00:44,400
+slopes times X-the regression parameters
+here-with
+
+11
+00:00:44,400 --> 00:00:48,620
+smoothing functions that try to find the
+best shape
+
+12
+00:00:48,620 --> 00:00:52,660
+to explain the values of Y as well as
+possible.
+
+13
+00:00:52,660 --> 00:00:57,560
+The rest is the same: these are still
+generalized models, allowing us
+
+14
+00:00:57,560 --> 00:01:02,960
+to model different families here. What
+changes is really
+
+15
+00:01:02,960 --> 00:01:08,020
+this part of the equation, allowing us to
+obtain
+
+16
+00:01:08,020 --> 00:01:11,060
+responses of all kinds of shapes,
+
+17
+00:01:11,060 --> 00:01:13,220
+so much closer to the observations.
