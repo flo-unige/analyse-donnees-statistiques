@@ -121,10 +121,13 @@ website:
         - cours/session-01/index.qmd
         - cours/session-02/index.qmd
         - cours/session-03/index.qmd
-        - cours/session-04/index.qmd
-        - cours/session-05/index.qmd
+        - text: "**Session 4** - Statistiques inférentielles : Hypothèses et tests"
+          href: cours/session-04/index.qmd
+        - text: "**Session 5** - Statistiques inférentielles 2 : ANOVA, plans d'expérience et bootstrap"
+          href: cours/session-05/index.qmd
         - cours/session-06/index.qmd
-        - cours/session-07/index.qmd
+        - text: "**Session 7** - Statistiques prédictives 2 : méthodes de régression avancées"
+          href: cours/session-07/index.qmd
     - id: tp
       title: "Travaux pratiques"
       style: docked
