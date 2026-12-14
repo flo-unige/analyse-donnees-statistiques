@@ -476,6 +476,8 @@ Les cinq modèles aboutissent ici à des prédictions assez similaires mais gén
 
 Nous réutilisons les modèles ajustés à tous les pays pour **décrire leurs formes**, après l’évaluation hors ajustement. On fait varier un prédicteur en maintenant les autres à leur médiane. Il s’agit de coupes conditionnelles du modèle, et non de moyennes de dépendance partielle ni d’effets causaux.
 
+[]{#bloc-17}
+
 ```{r}
 #| label: coupes-reponse
 modeles_complets <- list(LMR = m_lm_step, GLM_Gamma = m_glm_step, GAM = m_gam,
@@ -483,7 +485,11 @@ modeles_complets <- list(LMR = m_lm_step, GLM_Gamma = m_glm_step, GAM = m_gam,
 formule2
 vars_x <- c("log_gdp", "prec_1000" , "log_co2_hab", "log_pop_dens")
 coupes <- do.call(rbind, lapply(vars_x, function(v) {
-  grille <- d[rep(1, 100), , drop = FALSE]
+  # Partir des médianes, puis faire varier un seul prédicteur à la fois.
+  grille <- data.frame(row.names = seq_len(100))
+  for (predicteur in c(vars_x, "PA_land")) {
+    grille[[predicteur]] <- median(d[[predicteur]], na.rm = TRUE)
+  }
   grille[[v]] <- seq(quantile(d[[v]], .025), quantile(d[[v]], .975), length.out = 100)
   predictions <- predire(modeles_complets, grille)
   do.call(rbind, lapply(names(predictions), function(nom) {
@@ -499,7 +505,9 @@ Les arbres produisent des paliers, le GAM des effets lisses, la LMR une droite s
 
 ## Surfaces de réponse avec persp
 
-Les surfaces utilisent les mêmes axes : PIB, surface protégée et moyenne prédite. Les précipitations restent à leur médiane. Les limites 5–95 % réduisent les extrêmes, sans garantir que toutes les combinaisons de la grille existent dans les observations.
+Les axes horizontaux représentent le PIB et les émissions de CO₂ par habitant, tous deux en logarithme décimal. L’axe vertical indique l’espérance de vie prédite, en années. La part de surface terrestre protégée, les précipitations et la densité de population restent à leur médiane. La grille couvre les valeurs du 5e au 95e percentile de chaque variable des axes horizontaux, sans garantir que toutes les combinaisons sont observées.
+
+[]{#bloc-18}
 
 ```{r}
 #| label: surfaces-3d
@@ -507,8 +515,9 @@ Les surfaces utilisent les mêmes axes : PIB, surface protégée et moyenne pré
 #| fig-height: 8
 x1 <- seq(quantile(d$log_gdp, .05), quantile(d$log_gdp, .95), length.out = 35)
 x2 <- seq(quantile(d$log_co2_hab, .05), quantile(d$log_co2_hab, .95), length.out = 35)
-grille <- expand.grid(log_gdp = x1, log_pop_dens = x2)
-grille$log_co2_hab <- median(d$log_co2_hab)
+grille <- expand.grid(log_gdp = x1, log_co2_hab = x2)
+# Fixer les trois autres prédicteurs à leur médiane.
+grille$PA_land <- median(d$PA_land, na.rm = TRUE)
 grille$prec_1000 <- median(d$prec_1000, na.rm = TRUE)
 grille$log_pop_dens <- median(d$log_pop_dens, na.rm = TRUE)
 surfaces <- predire(modeles_complets, grille)
@@ -518,11 +527,11 @@ for (nom in names(surfaces)) {
   z <- matrix(surfaces[[nom]], nrow = length(x1), ncol = length(x2))
   persp(x1, x2, z, theta = 40, phi = 25, expand = .65,
         zlim = zlim, col = "lightblue", border = NA, shade = .4,
-        xlab = "log10 PIB", ylab = "CO2", zlab = "Années", main = nom,
-        ticktype = "detailed")
+        xlab = "log10(PIB/hab.)", ylab = "log10(CO₂/hab.)", zlab = "Années", main = nom,
+        ticktype = "detailed", nticks = 4)
 }
 plot.new()
-text(.5, .65, "Précipitations et population fixées\nà la médiane", cex = 1)
+text(.5, .65, "Surface protégée, précipitations\net densité de population\nfixées à leur médiane", cex = 1)
 text(.5, .35, "Comparer la forme,\npas la performance d’ajustement", cex = 1)
 par(ancien)
 ```

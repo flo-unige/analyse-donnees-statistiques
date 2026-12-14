@@ -736,8 +736,10 @@ modeles_complets = {"LMR": m_lm_step, "GLM_Gamma": m_glm_step,
 fig, axes = plt.subplots(2, 2, figsize=(11, 8))
 for j, variable in enumerate(vars_x):
 
-    # Faire varier une seule variable et garder les autres valeurs du premier pays.
-    grille = pd.concat([d.iloc[[0]]] * 100, ignore_index=True)
+    # Partir des médianes, puis faire varier un seul prédicteur à la fois.
+    grille = pd.DataFrame(index=range(100))
+    for predicteur in predicteurs:
+        grille[predicteur] = d[predicteur].median()
     grille[variable] = np.linspace(d[variable].quantile(0.025), d[variable].quantile(0.975), 100)
 
     # Réutiliser notre fonction predire du bloc 14 sur cette nouvelle grille.
@@ -755,7 +757,7 @@ Les arbres produisent des paliers, le GAM des effets lisses, la LMR une droite s
 
 ## Surfaces de réponse avec Matplotlib
 
-Les surfaces utilisent les mêmes axes : PIB, surface protégée et moyenne prédite. Les précipitations restent à leur médiane. Les limites 5–95 % réduisent les extrêmes, sans garantir que toutes les combinaisons de la grille existent dans les observations.
+Les axes horizontaux représentent le PIB et les émissions de CO₂ par habitant, tous deux en logarithme décimal. L’axe vertical indique l’espérance de vie prédite, en années. La part de surface terrestre protégée, les précipitations et la densité de population restent à leur médiane. La grille couvre les valeurs du 5e au 95e percentile de chaque variable des axes horizontaux, sans garantir que toutes les combinaisons sont observées.
 
 []{#bloc-18}
 
@@ -769,11 +771,11 @@ Les surfaces utilisent les mêmes axes : PIB, surface protégée et moyenne pré
 x1 = np.linspace(d["log_gdp"].quantile(0.05), d["log_gdp"].quantile(0.95), 35)
 x2 = np.linspace(d["log_co2_hab"].quantile(0.05), d["log_co2_hab"].quantile(0.95), 35)
 xx1, xx2 = np.meshgrid(x1, x2, indexing="ij")
-grille = pd.DataFrame({"log_gdp": xx1.ravel(), "log_pop_dens": xx2.ravel()})
-grille["log_co2_hab"] = d["log_co2_hab"].median()
-grille["prec_1000"] = d["prec_1000"].median()
+grille = pd.DataFrame({"log_gdp": xx1.ravel(), "log_co2_hab": xx2.ravel()})
 
-# Garder la densité de population à sa médiane.
+# Fixer les trois autres prédicteurs à leur médiane.
+grille["PA_land"] = d["PA_land"].median()
+grille["prec_1000"] = d["prec_1000"].median()
 grille["log_pop_dens"] = d["log_pop_dens"].median()
 
 # Utiliser notre fonction predire du bloc 14, puis choisir une même échelle verticale.
@@ -786,11 +788,12 @@ for j, nom in enumerate(noms_modeles):
     ax = fig.add_subplot(2, 3, j + 1, projection="3d")
     z = surfaces[nom].to_numpy().reshape(len(x1), len(x2))
     ax.plot_surface(xx1, xx2, z, color="lightblue", linewidth=0)
-    ax.set(title=nom, xlabel="log10 PIB", ylabel="CO2", zlabel="Années", zlim=zlim)
+    ax.set(title=nom, xlabel="log10(PIB/hab.)", ylabel="log10(CO₂/hab.)", zlabel="Années", zlim=zlim)
+    ax.locator_params(axis="y", nbins=5)
     ax.view_init(elev=25, azim=40)
 ax = fig.add_subplot(2, 3, 6)
 ax.axis("off")
-ax.text(0.5, 0.65, "Précipitations et population fixées\nà la médiane", ha="center")
+ax.text(0.5, 0.65, "Surface protégée, précipitations\net densité de population\nfixées à leur médiane", ha="center")
 ax.text(0.5, 0.35, "Comparer la forme,\npas la performance d'ajustement", ha="center")
 fig.tight_layout(pad=3.0)
 plt.show()

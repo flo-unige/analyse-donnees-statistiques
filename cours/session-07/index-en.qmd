@@ -808,8 +808,10 @@ modeles_complets = {"LMR": m_lm_step, "GLM_Gamma": m_glm_step,
 fig, axes = plt.subplots(2, 2, figsize=(11, 8))
 for j, variable in enumerate(vars_x):
 
-    # Vary one predictor while keeping the other values from the first country.
-    grille = pd.concat([d.iloc[[0]]] * 100, ignore_index=True)
+    # Start from the medians, then vary one predictor at a time.
+    grille = pd.DataFrame(index=range(100))
+    for predicteur in predicteurs:
+        grille[predicteur] = d[predicteur].median()
     grille[variable] = np.linspace(d[variable].quantile(0.025), d[variable].quantile(0.975), 100)
 
     # Call predire, defined in Block 14 of the course, for all five models.
@@ -831,7 +833,7 @@ Trees produce steps, a GAM produces smooth effects, and LMR gives a straight lin
 
 ## Response surfaces with Matplotlib
 
-The surfaces use the same axes: GDP, protected area and predicted mean. Precipitation is held at its median. The 5th–95th percentile limits reduce the influence of extremes, without ensuring that every combination on the grid occurs in the observations.
+The horizontal axes show GDP per capita and CO₂ emissions per capita, both on a base-10 log scale. The vertical axis shows predicted life expectancy in years. Protected land area, precipitation and population density are held at their medians. The grid spans the 5th to the 95th percentile of each horizontal variable, but some combinations may not occur in the data.
 
 []{#bloc-18}
 
@@ -847,11 +849,11 @@ x2 = np.linspace(d["log_co2_hab"].quantile(0.05), d["log_co2_hab"].quantile(0.95
 xx1, xx2 = np.meshgrid(x1, x2, indexing="ij")
 
 # Put the grid values in a table and assign the fixed predictor values.
-grille = pd.DataFrame({"log_gdp": xx1.ravel(), "log_pop_dens": xx2.ravel()})
-grille["log_co2_hab"] = d["log_co2_hab"].median()
-grille["prec_1000"] = d["prec_1000"].median()
+grille = pd.DataFrame({"log_gdp": xx1.ravel(), "log_co2_hab": xx2.ravel()})
 
-# Set the population-density column to its median.
+# Hold the three other predictors at their medians.
+grille["PA_land"] = d["PA_land"].median()
+grille["prec_1000"] = d["prec_1000"].median()
 grille["log_pop_dens"] = d["log_pop_dens"].median()
 
 # Call predire, defined in Block 14 of the course, to predict over the grid.
@@ -866,13 +868,14 @@ for j, nom in enumerate(noms_modeles):
     ax = fig.add_subplot(2, 3, j + 1, projection="3d")
     z = surfaces[nom].to_numpy().reshape(len(x1), len(x2))
     ax.plot_surface(xx1, xx2, z, color="lightblue", linewidth=0)
-    ax.set(title=nom, xlabel="log10 GDP", ylabel="CO2", zlabel="Years", zlim=zlim)
+    ax.set(title=nom, xlabel="log10(GDP/capita)", ylabel="log10(CO₂/capita)", zlabel="Years", zlim=zlim)
+    ax.locator_params(axis="y", nbins=5)
     ax.view_init(elev=25, azim=40)
 
 # Use the last panel for the figure’s explanatory text.
 ax = fig.add_subplot(2, 3, 6)
 ax.axis("off")
-ax.text(0.5, 0.65, "Precipitation and population held\nat their medians", ha="center")
+ax.text(0.5, 0.65, "Protected land area, precipitation\nand population density held\nat their medians", ha="center")
 ax.text(0.5, 0.35, "Compare the shape,\nnot the goodness of fit", ha="center")
 
 # Adjust the spacing and display the figure.

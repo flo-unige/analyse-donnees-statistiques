@@ -1,4 +1,6 @@
 sidebar: cours
+filters:
+  - assets/pdf-course.lua
 format:
   html:
     css:
@@ -13,5 +15,14 @@ format:
       - text: |
           <script src="assets/video/charger-lecteur.js"></script>
           <script src="../../assets/site-language.js"></script>
+  typst:
+    toc: true
+    number-sections: true
+    papersize: a4
+    margin: {x: 2.2cm, y: 2.2cm}
+    fig-format: png
+    include-in-header:
+      - text: |
+          #set par(justify: true)
 execute:
   error: false

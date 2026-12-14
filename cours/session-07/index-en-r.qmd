@@ -536,7 +536,11 @@ modeles_complets <- list(LMR = m_lm_step, GLM_Gamma = m_glm_step, GAM = m_gam,
 formule2
 vars_x <- c("log_gdp", "prec_1000" , "log_co2_hab", "log_pop_dens")
 coupes <- do.call(rbind, lapply(vars_x, function(v) {
-  grille <- d[rep(1, 100), , drop = FALSE]
+  # Start from the medians, then vary one predictor at a time.
+  grille <- data.frame(row.names = seq_len(100))
+  for (predicteur in c(vars_x, "PA_land")) {
+    grille[[predicteur]] <- median(d[[predicteur]], na.rm = TRUE)
+  }
   grille[[v]] <- seq(quantile(d[[v]], .025), quantile(d[[v]], .975), length.out = 100)
   predictions <- predire(modeles_complets, grille)
   do.call(rbind, lapply(names(predictions), function(nom) {
@@ -552,7 +556,7 @@ Trees produce steps, a GAM produces smooth effects, and LMR gives a straight lin
 
 ## Response surfaces with persp
 
-The surfaces use the same axes: GDP, protected area and predicted mean. Precipitation is held at its median. The 5th–95th percentile limits reduce the influence of extremes, without ensuring that every combination on the grid occurs in the observations.
+The horizontal axes show GDP per capita and CO₂ emissions per capita, both on a base-10 log scale. The vertical axis shows predicted life expectancy in years. Protected land area, precipitation and population density are held at their medians. The grid spans the 5th to the 95th percentile of each horizontal variable, but some combinations may not occur in the data.
 
 []{#bloc-18}
 
@@ -563,8 +567,9 @@ The surfaces use the same axes: GDP, protected area and predicted mean. Precipit
 # Block 18: Plot response surfaces on common axes.
 x1 <- seq(quantile(d$log_gdp, .05), quantile(d$log_gdp, .95), length.out = 35)
 x2 <- seq(quantile(d$log_co2_hab, .05), quantile(d$log_co2_hab, .95), length.out = 35)
-grille <- expand.grid(log_gdp = x1, log_pop_dens = x2)
-grille$log_co2_hab <- median(d$log_co2_hab)
+grille <- expand.grid(log_gdp = x1, log_co2_hab = x2)
+# Hold the three other predictors at their medians.
+grille$PA_land <- median(d$PA_land, na.rm = TRUE)
 grille$prec_1000 <- median(d$prec_1000, na.rm = TRUE)
 grille$log_pop_dens <- median(d$log_pop_dens, na.rm = TRUE)
 surfaces <- predire(modeles_complets, grille)
@@ -574,11 +579,11 @@ for (nom in names(surfaces)) {
   z <- matrix(surfaces[[nom]], nrow = length(x1), ncol = length(x2))
   persp(x1, x2, z, theta = 40, phi = 25, expand = .65,
         zlim = zlim, col = "lightblue", border = NA, shade = .4,
-        xlab = "log10 GDP", ylab = "CO2", zlab = "Years", main = nom,
-        ticktype = "detailed")
+        xlab = "log10(GDP/capita)", ylab = "log10(CO₂/capita)", zlab = "Years", main = nom,
+        ticktype = "detailed", nticks = 4)
 }
 plot.new()
-text(.5, .65, "Precipitation and population held\nat their medians", cex = 1)
+text(.5, .65, "Protected land area, precipitation\nand population density held\nat their medians", cex = 1)
 text(.5, .35, "Compare the shape,\nnot the goodness of fit", cex = 1)
 par(ancien)
 ```
