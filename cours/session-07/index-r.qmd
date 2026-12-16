@@ -138,15 +138,22 @@ Chaque pays a le même poids. Prédire une moyenne nationale ne revient pas à p
 <p class="s7-video-links"><a href="https://mediaserver.unige.ch/proxy/323155/8cR5MLT7s6jypFyF.mp4?width=1920&height=1080&start=0">Ouvrir la vidéo</a></p>
 ```
 
+```{r}
+#| label: histogramme
+#| fig-width: 9
+#| fig-height: 5
+# Distribution de la réponse
+ggplot(d, aes(lex)) + geom_histogram(bins = 20, fill = "#397CA4", color = "white") +
+  labs(x = "Espérance de vie (années)", y = "Nombre de pays")
+```
+
 []{#bloc-4}
 
 ```{r}
 #| label: exploration
 #| fig-width: 9
 #| fig-height: 5
-# Bloc 4 : Explorer la distribution et les relations entre les variables
-ggplot(d, aes(lex)) + geom_histogram(bins = 20, fill = "#397CA4", color = "white") +
-  labs(x = "Espérance de vie (années)", y = "Nombre de pays")
+# Bloc 4 : Nuages de points et lissages
 long <- rbind(
   data.frame(lex = d$lex, x = d$log_gdp, variable = "log10 PIB par habitant"),
   data.frame(lex = d$lex, x = d$log_pop_dens, variable = "log10 Densité Pop (Hab)"),
@@ -171,21 +178,25 @@ Un pourcentage seul ne fournit pas les nombres de succès et d’essais d’un m
 
 ## Corrélation et colinéarité
 
-[]{#bloc-5}
-
 ```{r}
-#| label: colinearite
-# Bloc 5 : Corrélations et VIF
-X <- d[c("log_gdp", "PA_land", "prec_1000","log_co2_hab","log_pop_dens")]
-cor(X)
-pairs(X, pch = 19, col = "#397CA480")
-# VIF pour ces prédicteurs numériques, sans interaction.
+#| label: definition-vif
+# Calcul du VIF pour des prédicteurs numériques sans interaction
 vif_numerique <- function(z) {
   setNames(vapply(names(z), function(v) {
     f <- reformulate(setdiff(names(z), v), response = v)
     1 / (1 - summary(lm(f, data = z))$r.squared)
   }, numeric(1)), names(z))
 }
+```
+
+[]{#bloc-5}
+
+```{r}
+#| label: colinearite
+# Bloc 5 : Corrélations, nuages de points et VIF
+X <- d[c("log_gdp", "PA_land", "prec_1000","log_co2_hab","log_pop_dens")]
+cor(X)
+pairs(X, pch = 19, col = "#397CA480")
 print(vif_numerique(X))
 ```
 
@@ -211,16 +222,23 @@ $$E(Y\mid X)=\beta_0+\beta_1\log_{10}(PIB)+\beta_2 PA+\beta_3 P.$$
 
 Le modèle est linéaire en ses coefficients. La transformation du PIB est définie avant les ajustements. Une augmentation de 1 sur l’échelle `log_gdp` correspond à multiplier le PIB par habitant par 10. L’additivité signifie que l’effet d’un prédicteur ne varie pas avec les autres dans cette formule.
 
+```{r}
+#| label: ajustement-lmr
+# Ajustement du modèle complet et sélection pas à pas
+formule <- lex ~ log_gdp + PA_land + prec_1000 + +log_co2_hab + log_pop_dens
+m_lm <- lm(formule, data = d)
+# sélection stepwise
+m_lm_step<-step(m_lm)
+```
+
 []{#bloc-6}
 
 ```{r}
 #| label: lmr
-# Bloc 6 : Régression linéaire multiple et sélection pas à pas
-formule <- lex ~ log_gdp + PA_land + prec_1000 + +log_co2_hab + log_pop_dens
-m_lm <- lm(formule, data = d)
+# Bloc 6 : Résumés et intervalles de confiance à 95 %
 summary(m_lm)
-# sélection stepwise
-m_lm_step<-step(m_lm)
+confint(m_lm)
+
 summary(m_lm_step)
 confint(m_lm_step)
 ```
@@ -280,6 +298,11 @@ $$\log E(Y\mid X)=X\beta,\qquad Var(Y\mid X)=\phi\mu^2.$$
 m_glm <- glm(formule, family = Gamma(link = "log"), data = d)
 m_glm_step <- step(m_glm)
 summary(m_glm_step)
+```
+
+```{r}
+#| label: glm-interpretation
+# Effets multiplicatifs et résidus de Pearson
 exp(coef(m_glm_step)) # Rapports multiplicatifs de moyenne par unité de prédicteur.
 
 plot(fitted(m_glm_step), residuals(m_glm, type = "pearson"),
@@ -443,14 +466,22 @@ Nous comparons **LMR, GLM Gamma, GAM gaussien, BRT et RF** pour la même répons
 
 ```{r}
 #| label: fonctions-modeles
-# Bloc 14 : Définir les fonctions ajuster() et predire()
+# Bloc 14 : Reprendre les réglages des modèles pour la validation
+famille_glm <- family(m_glm)
+famille_gam <- family(m_gam)
+distribution_brt <- m_brt$distribution$name
+```
+
+```{r}
+#| label: fonctions-exemple
+# Ajustement et prédiction pour les cinq modèles de l’exemple
 ajuster <- function(train, graine = 1) {
   set.seed(graine)
   list(
     LMR = lm(formule2, data = train),
-    GLM_Gamma = glm(formule2, family = Gamma(link = "log"), data = train),
-    GAM = mgcv::gam(formule_gam, data = train, method = "REML", select = TRUE),
-    BRT = gbm::gbm(formule2, data = train, distribution = "gaussian",
+    GLM_Gamma = glm(formule2, family = famille_glm, data = train),
+    GAM = mgcv::gam(formule_gam, family = famille_gam, data = train, method = "REML", select = TRUE),
+    BRT = gbm::gbm(formule2, data = train, distribution = distribution_brt,
       n.trees = 1500, interaction.depth = 2, shrinkage = .01,
       n.minobsinnode = 10, bag.fraction = .7, train.fraction = 1,
       cv.folds = 0, verbose = FALSE),
@@ -469,11 +500,9 @@ predire <- function(modeles, test) {
 }
 ```
 
-[]{#bloc-15}
-
 ```{r}
-#| label: validation-croisee
-# Bloc 15 : Validation croisée et calcul des scores
+#| label: plis-validation
+# Répartition des pays et préparation des tableaux
 set.seed(601)
 K <- 5
 pli <- sample(rep(seq_len(K), length.out = nrow(d)))
@@ -481,6 +510,13 @@ noms_modeles <- c("LMR", "GLM_Gamma", "GAM", "BRT", "RF")
 pred_oof <- matrix(NA_real_, nrow(d), length(noms_modeles),
                     dimnames = list(NULL, noms_modeles))
 reference_oof <- rep(NA_real_, nrow(d))
+```
+
+[]{#bloc-15}
+
+```{r}
+#| label: validation-croisee
+# Bloc 15 : Validation croisée et RMSE de référence
 for (k in seq_len(K)) {
   train <- d[pli != k, ]
   test <- d[pli == k, ]
@@ -490,6 +526,12 @@ for (k in seq_len(K)) {
 }
 stopifnot(all(is.finite(pred_oof)), all(is.finite(reference_oof)))
 rmse_reference <- sqrt(mean((d$lex - reference_oof)^2))
+print(rmse_reference)
+```
+
+```{r}
+#| label: scores-validation
+# Calcul et classement des scores
 metriques <- function(y, p) {
   c(RMSE = sqrt(mean((y - p)^2)), MAE = mean(abs(y - p)),
     R2_predictif = 1 - sum((y - p)^2) / sum((y - mean(y))^2))
@@ -504,13 +546,18 @@ La RMSE pénalise davantage les grandes erreurs que la MAE. Le $R^2$ prédictif 
 []{#bloc-16}
 
 ```{r}
-#| label: fig-validation
-#| fig-width: 10
-#| fig-height: 6
-# Bloc 16 : Comparer les observations aux prédictions du bloc 15
+#| label: donnees-comparaison
+# Bloc 16 : Associer les observations aux prédictions
 comparaison <- do.call(rbind, lapply(noms_modeles, function(nom) {
   data.frame(modele = nom, observe = d$lex, predit = pred_oof[, nom])
 }))
+```
+
+```{r}
+#| label: fig-validation
+#| fig-width: 10
+#| fig-height: 6
+# Comparaison graphique des cinq modèles
 r2models <- data.frame(modele = rownames(scores), R2 = scores[, 3])
 ggplot(comparaison, aes(observe, predit)) +
   geom_abline(slope = 1, intercept = 0, linetype = 2) +
@@ -536,15 +583,19 @@ Les cinq modèles aboutissent ici à des prédictions assez similaires mais gén
 
 Nous réutilisons les modèles ajustés à tous les pays pour **décrire leurs formes**, après l’évaluation hors ajustement. On fait varier un prédicteur en maintenant les autres à leur médiane. Il s’agit de coupes conditionnelles du modèle, et non de moyennes de dépendance partielle ni d’effets causaux.
 
+```{r}
+#| label: modeles-complets
+# Modèles ajustés à tous les pays
+modeles_complets <- list(LMR = m_lm_step, GLM_Gamma = m_glm_step, GAM = m_gam,
+                         BRT = m_brt, RF = m_rf)
+formule2
+```
+
 []{#bloc-17}
 
 ```{r}
 #| label: coupes-reponse
 # Bloc 17 : Coupes de réponse à un prédicteur
-# Pour la grille où deux prédicteurs varient, voir le bloc 18.
-modeles_complets <- list(LMR = m_lm_step, GLM_Gamma = m_glm_step, GAM = m_gam,
-                         BRT = m_brt, RF = m_rf)
-formule2
 vars_x <- c("log_gdp", "prec_1000" , "log_co2_hab", "log_pop_dens")
 coupes <- do.call(rbind, lapply(vars_x, function(v) {
   # Partir des médianes, puis faire varier un seul prédicteur à la fois.
@@ -572,15 +623,19 @@ Les axes horizontaux représentent le PIB et les émissions de CO₂ par habitan
 []{#bloc-18}
 
 ```{r}
-#| label: surfaces-3d
-#| fig-width: 11
-#| fig-height: 8
-# Bloc 18 : Construire la grille et tracer les surfaces à deux prédicteurs
+#| label: grille-surfaces
+# Bloc 18 : Grille à deux prédicteurs variables
 x1 <- seq(quantile(d$log_gdp, .05), quantile(d$log_gdp, .95), length.out = 35)
 x2 <- seq(quantile(d$log_co2_hab, .05), quantile(d$log_co2_hab, .95), length.out = 35)
 grille <- expand.grid(log_gdp = x1, log_co2_hab = x2)
-# Fixer les trois autres prédicteurs à leur médiane.
 grille$PA_land <- median(d$PA_land, na.rm = TRUE)
+```
+
+```{r}
+#| label: surfaces-3d
+#| fig-width: 11
+#| fig-height: 8
+# Fixer les deux autres prédicteurs de l’exemple et tracer les surfaces
 grille$prec_1000 <- median(d$prec_1000, na.rm = TRUE)
 grille$log_pop_dens <- median(d$log_pop_dens, na.rm = TRUE)
 surfaces <- predire(modeles_complets, grille)
