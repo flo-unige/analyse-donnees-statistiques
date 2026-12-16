@@ -3,6 +3,10 @@ title: "Statistiques prédictives 2 : méthodes de régression avancées"
 subtitle: "LMR, GLM, GAM, BRT et RF avec les données par pays"
 author: "Support pédagogique pour le cours d’Anthony Lehmann"
 lang: fr
+knitr:
+  opts_chunk:
+    results: hold
+    fig.show: hold
 format:
   html:
     theme: cosmo
@@ -45,14 +49,21 @@ Les données par pays servent de fil conducteur.
 
 ## Installer les outils
 
+[]{#bloc-0}
+
 ```{r}
 #| label: installation
 #| eval: false
+# Bloc 0 : Installer les packages (une seule fois)
 install.packages(c("knitr", "ggplot2", "readxl", "mgcv", "gbm", "ranger", "lme4"))
 ```
 
+[]{#bloc-1}
+
 ```{r}
 #| label: configuration
+#| message: false
+# Bloc 1 : Charger les packages et préparer la session
 packages <- c("knitr", "ggplot2", "readxl", "mgcv", "gbm", "ranger", "lme4")
 absents <- packages[!vapply(packages, requireNamespace, logical(1), quietly = TRUE)]
 if (length(absents)) stop("Installer : ", paste(absents, collapse = ", "))
@@ -68,8 +79,11 @@ set.seed(2026)
 
 Dans cette session, nous utiliserons le jeu de données [data 2025.xlsx](data/data%202025.xlsx). La feuille `clean` est utilisée, avec conversion explicite des codes d’erreur en valeurs manquantes. Les dates et sources des indicateurs figurent dans `legend` : tous ne datent pas nécessairement de 2025.
 
+[]{#bloc-2}
+
 ```{r}
 #| label: importation
+# Bloc 2 : Lire les données
 chemin <- file.path("data", "data 2025.xlsx")
 pays <- as.data.frame(readxl::read_excel(chemin, sheet = "clean"))
 pays$region <- factor(pays$region)
@@ -78,8 +92,11 @@ summary(pays)
 
 Nous utilisons `lex` (espérance de vie, années), `gdp_pcap` (PIB par habitant, unité selon la légende), `PA_land` (surface terrestre protégée, %) et `prec` (précipitations annuelles, unité selon la légende). Les variables ont été choisies pour enseigner la modélisation ; il ne s’agit pas d’un modèle causal ou exhaustif de la longévité.
 
+[]{#bloc-3}
+
 ```{r}
 #| label: donnees-modele
+# Bloc 3 : Préparer les données
 names(pays)
 variables <- c("lex", "gdp_pcap", "co2", "pop", "prec")
 knitr::kable(data.frame(variable = variables,
@@ -121,10 +138,13 @@ Chaque pays a le même poids. Prédire une moyenne nationale ne revient pas à p
 <p class="s7-video-links"><a href="https://mediaserver.unige.ch/proxy/323155/8cR5MLT7s6jypFyF.mp4?width=1920&height=1080&start=0">Ouvrir la vidéo</a></p>
 ```
 
+[]{#bloc-4}
+
 ```{r}
 #| label: exploration
 #| fig-width: 9
 #| fig-height: 5
+# Bloc 4 : Explorer la distribution et les relations entre les variables
 ggplot(d, aes(lex)) + geom_histogram(bins = 20, fill = "#397CA4", color = "white") +
   labs(x = "Espérance de vie (années)", y = "Nombre de pays")
 long <- rbind(
@@ -151,8 +171,11 @@ Un pourcentage seul ne fournit pas les nombres de succès et d’essais d’un m
 
 ## Corrélation et colinéarité
 
+[]{#bloc-5}
+
 ```{r}
 #| label: colinearite
+# Bloc 5 : Corrélations et VIF
 X <- d[c("log_gdp", "PA_land", "prec_1000","log_co2_hab","log_pop_dens")]
 cor(X)
 pairs(X, pch = 19, col = "#397CA480")
@@ -188,8 +211,11 @@ $$E(Y\mid X)=\beta_0+\beta_1\log_{10}(PIB)+\beta_2 PA+\beta_3 P.$$
 
 Le modèle est linéaire en ses coefficients. La transformation du PIB est définie avant les ajustements. Une augmentation de 1 sur l’échelle `log_gdp` correspond à multiplier le PIB par habitant par 10. L’additivité signifie que l’effet d’un prédicteur ne varie pas avec les autres dans cette formule.
 
+[]{#bloc-6}
+
 ```{r}
 #| label: lmr
+# Bloc 6 : Régression linéaire multiple et sélection pas à pas
 formule <- lex ~ log_gdp + PA_land + prec_1000 + +log_co2_hab + log_pop_dens
 m_lm <- lm(formule, data = d)
 summary(m_lm)
@@ -205,10 +231,13 @@ L’inférence gaussienne classique suppose la normalité des erreurs conditionn
 
 ## Diagnostiquer le modèle
 
+[]{#bloc-7}
+
 ```{r}
 #| label: diagnostic-lm
 #| fig-width: 9
 #| fig-height: 8
+# Bloc 7 : Diagnostics de la régression et observations influentes
 ancien <- par(mfrow = c(2, 2))
 plot(m_lm_step)
 par(ancien)
@@ -243,8 +272,11 @@ $$\log E(Y\mid X)=X\beta,\qquad Var(Y\mid X)=\phi\mu^2.$$
 
 `lex` est strictement positive, ce qui rend ce modèle calculable. Le choix Gamma reste une hypothèse à discuter : les espérances de vie n’ont pas nécessairement un coefficient de variation conditionnel constant. La positivité seule ne le justifie pas.
 
+[]{#bloc-8}
+
 ```{r}
 #| label: glm-gamma
+# Bloc 8 : GLM Gamma et sélection pas à pas
 m_glm <- glm(formule, family = Gamma(link = "log"), data = d)
 m_glm_step <- step(m_glm)
 summary(m_glm_step)
@@ -261,8 +293,11 @@ La LMR est elle-même un GLM gaussien à lien identité. Un modèle Gamma à lie
 
 Pour retrouver un exemple logistique, nous définissons une variable binaire : **le pourcentage d’oiseaux menacés atteint-il 10 % ?** Ce seuil est pédagogique, sans statut biologique ou réglementaire revendiqué. Le modèle prédit l’appartenance à cette catégorie au niveau des pays, pas la probabilité qu’une espèce soit menacée.
 
+[]{#bloc-9}
+
 ```{r}
 #| label: glm-binomial
+# Bloc 9 : Régression logistique
 b <- d[is.finite(d$en_brd), ]
 b$au_moins_10 <- as.integer(b$en_brd >= 10)
 table(b$au_moins_10)
@@ -304,13 +339,23 @@ $$E(Y\mid X)=\beta_0+s_1(\log_{10}PIB)+s_2(PA)+s_3(P).$$
 
 Chaque fonction lisse est représentée par une base de fonctions et une pénalisation de sa complexité. Dans `mgcv`, REML sélectionne les paramètres de lissage. Il ne s’agit pas de laisser la courbe suivre chaque point. Les degrés de liberté effectifs (`edf`) décrivent la complexité estimée ; une valeur proche de 1 indique une forme proche d’une droite.
 
+[]{#bloc-10}
+
 ```{r}
 #| label: gam
+# Bloc 10 : Ajuster le GAM, tracer les courbes et vérifier le lissage
 formule_gam <- lex ~ s(log_gdp, k = 5) + s(prec_1000, k = 5) + s(log_co2_hab, k = 5) + s(log_pop_dens, k = 5)
 m_gam <- mgcv::gam(formule_gam, data = d, method = "REML", select = TRUE)
 summary(m_gam)
 plot(m_gam, pages = 1, shade = TRUE, residuals = FALSE, scale = 0)
 mgcv::gam.check(m_gam)
+```
+
+[]{#bloc-11}
+
+```{r}
+#| label: diagnostic-gam
+# Bloc 11 : Examiner la concurvité du GAM
 mgcv::concurvity(m_gam, full = TRUE)
 ```
 
@@ -336,8 +381,11 @@ Le boosting construit des arbres successifs afin de réduire une fonction de per
 
 Dans la vidéo, la somme d’arbres est illustrée sur l’échelle du logit pour une réponse binaire. Pour le problème continu ci-dessous, elle prédit directement l’espérance de vie.
 
+[]{#bloc-12}
+
 ```{r}
 #| label: brt
+# Bloc 12 : Arbres boostés (BRT)
 set.seed(501)
 formule2 <- lex ~ log_gdp + prec_1000 + +log_co2_hab + log_pop_dens
 m_brt <- gbm::gbm(formule2, data = d, distribution = "gaussian",
@@ -368,8 +416,11 @@ Les 1 500 arbres, la profondeur 2 et le taux .01 sont des choix pédagogiques fi
 
 La forêt construit de nombreux arbres sur des rééchantillonnages, en limitant aléatoirement les variables candidates à chaque division. En régression, elle moyenne les prédictions des arbres. Cette diversification réduit leur corrélation et la variance de la moyenne.
 
+[]{#bloc-13}
+
 ```{r}
 #| label: rf
+# Bloc 13 : Forêt aléatoire (RF)
 m_rf <- ranger::ranger(formule2, data = d,
   num.trees = 500, mtry = 2, min.node.size = 5,
   importance = "permutation", seed = 502, num.threads = 1)
@@ -388,8 +439,11 @@ Une erreur sur les données ayant servi à ajuster un modèle est optimiste. Une
 
 Nous comparons **LMR, GLM Gamma, GAM gaussien, BRT et RF** pour la même réponse `lex`, avec les mêmes prédicteurs et les mêmes observations. Le GLM binomial répond à d’autres questions et reste hors de ce classement.
 
+[]{#bloc-14}
+
 ```{r}
 #| label: fonctions-modeles
+# Bloc 14 : Définir les fonctions ajuster() et predire()
 ajuster <- function(train, graine = 1) {
   set.seed(graine)
   list(
@@ -415,8 +469,11 @@ predire <- function(modeles, test) {
 }
 ```
 
+[]{#bloc-15}
+
 ```{r}
 #| label: validation-croisee
+# Bloc 15 : Validation croisée et calcul des scores
 set.seed(601)
 K <- 5
 pli <- sample(rep(seq_len(K), length.out = nrow(d)))
@@ -444,10 +501,13 @@ knitr::kable(scores[order(scores[, "RMSE"]), ], digits = 3,
 
 La RMSE pénalise davantage les grandes erreurs que la MAE. Le $R^2$ prédictif ci-dessus utilise la variance autour de la moyenne globale pour son dénominateur ; il peut être négatif. La référence opérationnelle est également fournie séparément : elle prédit la moyenne du seul ensemble d’apprentissage à chaque pli. Ce $R^2$ n’est pas le carré de la corrélation observé–prédit.
 
+[]{#bloc-16}
+
 ```{r}
 #| label: fig-validation
 #| fig-width: 10
 #| fig-height: 6
+# Bloc 16 : Comparer les observations aux prédictions du bloc 15
 comparaison <- do.call(rbind, lapply(noms_modeles, function(nom) {
   data.frame(modele = nom, observe = d$lex, predit = pred_oof[, nom])
 }))
@@ -480,6 +540,8 @@ Nous réutilisons les modèles ajustés à tous les pays pour **décrire leurs f
 
 ```{r}
 #| label: coupes-reponse
+# Bloc 17 : Coupes de réponse à un prédicteur
+# Pour la grille où deux prédicteurs varient, voir le bloc 18.
 modeles_complets <- list(LMR = m_lm_step, GLM_Gamma = m_glm_step, GAM = m_gam,
                          BRT = m_brt, RF = m_rf)
 formule2
@@ -513,6 +575,7 @@ Les axes horizontaux représentent le PIB et les émissions de CO₂ par habitan
 #| label: surfaces-3d
 #| fig-width: 11
 #| fig-height: 8
+# Bloc 18 : Construire la grille et tracer les surfaces à deux prédicteurs
 x1 <- seq(quantile(d$log_gdp, .05), quantile(d$log_gdp, .95), length.out = 35)
 x2 <- seq(quantile(d$log_co2_hab, .05), quantile(d$log_co2_hab, .95), length.out = 35)
 grille <- expand.grid(log_gdp = x1, log_co2_hab = x2)

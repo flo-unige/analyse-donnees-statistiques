@@ -50,14 +50,20 @@ Jusqu'à présent, nous avons surtout utilisé des notebooks `.ipynb` qui réuni
 
 Un fichier `.py` peut être exécuté comme un script depuis un terminal, par exemple l'Anaconda Prompt, avec la commande `python nom_du_fichier.py`. Nous pouvons aussi importer dans un notebook les fonctions qu'il contient, comme nous le faisons avec une bibliothèque.
 
-Pour cette session et le TP 7, plusieurs fonctions sont déjà regroupées dans `outils_session7.py` pour alléger les blocs de code. Ce fichier contient quatre fonctions (que vous comprendrez mieux après avoir suivi la session) :
+Pour alléger les blocs de code, nous avons regroupé plusieurs fonctions dans `outils_session7.py`. Dans le cours, nous en utiliserons quatre :
 
 - `selection_aic` : compare des modèles en ajoutant ou retirant des prédicteurs, pour réduire l'AIC étape par étape
 - `predire_gam` : calcule les prédictions d'un GAM déjà ajusté
 - `diagnostic_gam` : résume les effets du GAM et aide à vérifier leur souplesse et leur redondance (concurvité)
 - `importance_oob` : mesure l'importance d'une variable dans une forêt en mélangeant ses valeurs et en mesurant l'augmentation de l'erreur sur les pays non utilisés par chaque arbre (OOB).
 
-Téléchargez ce fichier et placez-le dans le même dossier que votre notebook, en conservant son nom. Nous importerons ses fonctions dans le notebook.
+Pour le TP 7, le même fichier contient trois fonctions supplémentaires :
+
+- `penalites_reml` choisit le degré de lissage de chaque courbe du GAM par la méthode REML.
+- `graduations_gam` affiche les graduations des axes dans les unités d’origine des prédicteurs.
+- `plis_validation` répartit les pays en groupes (plis) pour la validation croisée.
+
+Téléchargez le fichier et placez-le dans le même dossier que votre notebook, en conservant le nom `outils_session7.py`. Si vous aviez déjà importé une version précédente, remplacez-la et redémarrez le noyau du notebook.
 
 [Télécharger les fonctions de la session (.py)](outils_session7.py){download="outils_session7.py"}
 
@@ -86,7 +92,7 @@ plt.rcParams.update({"font.size": 12, "figure.figsize": (9, 5)})
 pd.set_option("display.precision", 4)
 
 # Le fichier outils_session7.py doit se trouver dans le même dossier que le notebook.
-# Importer ses quatre fonctions pour pouvoir les appeler dans les blocs suivants.
+# Importer les quatre fonctions utilisées dans le cours.
 from outils_session7 import selection_aic, predire_gam, diagnostic_gam, importance_oob
 ```
 

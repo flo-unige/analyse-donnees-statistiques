@@ -49,14 +49,20 @@ Country-level data provide a common thread throughout the session.
 
 As you saw in [Session 1](../session-01/index-en.html), a notebook (`.ipynb`) combines code, text and results, where you run the code one cell at a time. A `.py` file contains plain Python code: you can run it as a script from Anaconda Prompt with `python filename.py`, or import its functions to reuse them in a notebook.
 
-To keep the code shorter, we have prepared four functions in `outils_session7.py`. You will use them in this course and in TP7:
+To keep the code short, we have grouped several functions in `outils_session7.py`. We will use four of them in the course:
 
 - `selection_aic` tries adding and removing predictors step by step, keeping changes that lower AIC.
 - `predire_gam` makes predictions from a fitted GAM.
 - `diagnostic_gam` reports the complexity and tests of smooth effects, the k-index and concurvity.
 - `importance_oob` measures how much prediction error increases when a predictor is shuffled, using each tree's out-of-bag observations and averaging across trees.
 
-Save the file in the same folder as your notebook and keep the name `outils_session7.py`. The first code block imports its functions.
+The same file includes three additional functions for TP 7:
+
+- `penalites_reml` uses REML to choose how much to smooth each curve in the GAM.
+- `graduations_gam` displays axis tick labels in the original units of each predictor.
+- `plis_validation` splits the countries into groups (folds) for cross-validation.
+
+Download the file and save it in the same folder as your notebook. Keep the name `outils_session7.py`. If you have already imported an earlier version, replace it and restart your notebook kernel.
 
 [Download the .py file](outils_session7.py){download="outils_session7.py"}
 
@@ -84,7 +90,7 @@ from sklearn.ensemble import GradientBoostingRegressor, RandomForestRegressor
 plt.rcParams.update({"font.size": 12, "figure.figsize": (9, 5)})
 pd.set_option("display.precision", 4)
 
-# Import the four prepared functions from outils_session7.py.
+# Import the four functions used in the course from outils_session7.py.
 # Keep that file in the same folder as this notebook.
 from outils_session7 import selection_aic, predire_gam, diagnostic_gam, importance_oob
 ```

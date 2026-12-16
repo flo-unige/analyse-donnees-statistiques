@@ -119,10 +119,19 @@ h1, h2, h3 { color: var(--s6-deep); }
 /* Conserver le texte et les illustrations lisibles sur tous les écrans. */
 main.content p, main.content li, main.content figcaption { text-align: justify; hyphens: auto; }
 main.content pre, main.content .cours-video p { text-align: left; }
+/* Laisser le numéro du bloc visible sous le menu fixe lors d'un accès direct. */
+main.content span[id^="bloc-"] { scroll-margin-top: 7rem; }
 .course-choices [aria-disabled="true"] { color: #61676c; background: #f4f5f6; }
 main.content .cell-output-display { overflow-x: auto; }
 main.content iframe.session6-animation { width: 100%; max-width: 100%; display: block; }
 @media (max-width: 767px) {
+  /* Sur mobile, laisser la place au bouton Copier à côté du titre. */
+  main.content code.sourceCode.r > span:first-child > .co {
+    display: inline-block;
+    max-width: calc(100vw - 7rem);
+    white-space: pre-wrap;
+    vertical-align: top;
+  }
   main.content table { display: block; max-width: 100%; overflow-x: auto; }
   main.content mjx-container[display="true"] { max-width: 100%; overflow-x: auto; overflow-y: hidden; }
 }

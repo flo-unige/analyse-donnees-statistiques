@@ -1,9 +1,9 @@
-"""FR : Quatre fonctions prêtes à importer dans votre notebook.
+"""FR : Fonctions du cours et du TP prêtes à importer dans votre notebook.
 
 Elles regroupent des calculs réutilisés dans le cours et le TP 7.
 Les commentaires expliquent chaque étape en français, puis en anglais.
 
-EN: Four functions ready to import into your notebook.
+EN: Course and practical functions ready to import into your notebook.
 
 They group together calculations reused in the course and in TP7.
 Each step is explained in French, then in English.
@@ -250,3 +250,102 @@ def importance_oob(foret, donnees, reponse, graine=502):
     # FR : Faire la moyenne sur tous les arbres et associer chaque valeur à sa variable.
     # EN: Average across all trees and label each value with its variable name.
     return pd.Series(importance / len(foret.estimators_), index=donnees.columns)
+
+
+def penalites_reml(y, base):
+    """FR : Choisir le lissage de chaque courbe d'un GAM gaussien par REML.
+    Utilisez seulement la réponse et les courbes des pays d'apprentissage.
+    Le résultat s'utilise comme argument alpha de GLMGam avec une constante.
+
+    EN: Choose how much to smooth each curve of a Gaussian GAM using REML.
+    Use only the training responses and spline basis. Pass the result as
+    alpha to GLMGam with an intercept.
+    """
+    from scipy.linalg import block_diag
+    from scipy.optimize import minimize
+
+    # FR : Chaque courbe a sa propre pénalité. Elle limite les changements de pente.
+    # EN: Each curve has a separate penalty that limits changes in slope.
+    y = np.asarray(y, dtype=float)
+    X = np.column_stack((np.ones(len(y)), base.basis))
+    matrices = base.penalty_matrices
+    rangs = np.array([np.linalg.matrix_rank(m) for m in matrices])
+    ddl = len(y) - X.shape[1] + rangs.sum()
+    if ddl <= 0 or np.linalg.matrix_rank(X) < X.shape[1]:
+        raise ValueError("Trop peu de valeurs distinctes ou prédicteurs redondants. "
+                         "Too few distinct values or redundant predictors.")
+
+    # FR : Comparer les lissages en tenant compte des coefficients à estimer.
+    # EN: Compare smoothing levels while accounting for the coefficients we estimate.
+    def critere(log_alpha):
+        # FR : GLMGam utilise le double de la pénalité dans le système d'équations.
+        # EN: GLMGam doubles the penalty in its system of equations.
+        S = block_diag(0., *[2 * a * m for a, m in zip(np.exp(log_alpha), matrices)])
+        A = X.T @ X + S
+        beta = np.linalg.solve(A, X.T @ y)
+        erreur = np.sum((y - X @ beta) ** 2) + beta @ S @ beta
+        return ddl * np.log(erreur / ddl) + np.linalg.slogdet(A)[1] - rangs @ log_alpha
+
+    # FR : Chercher des pénalités positives, sur une échelle logarithmique.
+    # EN: Search for positive penalties on a logarithmic scale.
+    choix = minimize(critere, np.zeros(len(matrices)), method="L-BFGS-B",
+                     bounds=[(-16, 16)] * len(matrices))
+    if not choix.success:
+        choix = minimize(critere, np.zeros(len(matrices)), method="Powell",
+                         bounds=[(-16, 16)] * len(matrices))
+    if not choix.success:
+        raise RuntimeError("Le lissage n'a pas convergé. Smoothing did not converge.")
+    return np.exp(choix.x).tolist()
+
+
+def plis_validation(n, k=5, graine=601):
+    """FR : Répartir n pays au hasard entre k groupes de tailles proches.
+    Pour un même ordre des pays et une même graine, on retrouve les mêmes groupes.
+
+    EN: Randomly split n countries into k groups of similar size.
+    The same country order and seed give the same groups.
+    """
+    import random
+
+    if not 2 <= k <= n:
+        raise ValueError("Il faut au moins un pays par pli. Each fold needs a country.")
+
+    # FR : Préparer le même tirage reproductible pour toutes les versions du TP.
+    # EN: Set up the same reproducible draw for all versions of the practical.
+    etat = []
+    for _ in range(51 + 624):
+        graine = (69069 * graine + 1) % 2**32
+        etat.append(graine)
+    generateur = random.Random()
+    generateur.setstate((3, tuple(etat[51:] + [624]), None))
+
+    # FR : Répéter les numéros de 1 à k, puis les tirer sans remise.
+    # EN: Repeat the numbers from 1 to k, then draw without replacement.
+    disponibles = list(np.arange(n) % k + 1)
+    plis = np.empty(n, dtype=int)
+    for i in range(n):
+        taille = n - i
+        bits = (taille - 1).bit_length()
+        masque = (1 << bits) - 1
+        # FR : Seuls les indices encore disponibles peuvent être tirés.
+        # EN: Draw only from positions still available.
+        j = taille
+        while j >= taille:
+            j = 0
+            for _ in range(bits // 16 + 1):
+                j = (j << 16) + generateur.getrandbits(16)
+            j &= masque
+        plis[i] = disponibles[j]
+        disponibles[j] = disponibles[taille - 1]
+    return plis
+
+
+def graduations_gam(axe, variable):
+    """FR : Afficher les valeurs du prédicteur dans son unité d'origine.
+    EN: Show the predictor values in their original unit.
+    """
+    # FR : Les splines du cours ramènent les valeurs entre 0 et 1 pour l'ajustement.
+    # EN: The course splines scale the predictor to the interval from 0 to 1.
+    minimum, maximum = variable.min(), variable.max()
+    valeurs = np.linspace(minimum, maximum, 5)
+    axe.set_xticks(np.linspace(0, 1, 5), [f"{v:.5g}" for v in valeurs])

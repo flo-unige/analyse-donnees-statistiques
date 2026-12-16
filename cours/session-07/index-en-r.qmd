@@ -3,6 +3,10 @@ title: "Predictive statistics 2: advanced regression methods"
 subtitle: "LMR, GLM, GAM, BRT and RF with country-level data"
 author: "Teaching material for Anthony Lehmann’s course"
 lang: en
+knitr:
+  opts_chunk:
+    results: hold
+    fig.show: hold
 format:
   html:
     theme: cosmo
@@ -46,20 +50,21 @@ Country-level data provide a common thread throughout the session.
 
 ## Install the tools
 
-[]{#bloc-1}
+[]{#bloc-0}
 
 ```{r}
 #| label: installation
 #| eval: false
-# Block 1: Install the packages.
+# Block 0: Install the packages (once only).
 install.packages(c("knitr", "ggplot2", "readxl", "mgcv", "gbm", "ranger", "lme4"))
 ```
 
-[]{#bloc-2}
+[]{#bloc-1}
 
 ```{r}
 #| label: configuration
-# Block 2: Load the packages and set up the session.
+#| message: false
+# Block 1: Load the packages and set up the session.
 packages <- c("knitr", "ggplot2", "readxl", "mgcv", "gbm", "ranger", "lme4")
 absents <- packages[!vapply(packages, requireNamespace, logical(1), quietly = TRUE)]
 if (length(absents)) stop("Install: ", paste(absents, collapse = ", "))
@@ -74,11 +79,11 @@ set.seed(2026)
 
 In this session, we will use the [data 2025.xlsx](data/data%202025.xlsx) dataset. We use the `clean` sheet, with error codes explicitly converted to missing values. The dates and sources of the indicators are listed in `legend`: they do not necessarily all refer to 2025.
 
-[]{#bloc-3}
+[]{#bloc-2}
 
 ```{r}
 #| label: importation
-# Block 3: Read the country-level data.
+# Block 2: Read the country-level data.
 chemin <- file.path("data", "data 2025.xlsx")
 pays <- as.data.frame(readxl::read_excel(chemin, sheet = "clean"))
 pays$region <- factor(pays$region)
@@ -87,11 +92,11 @@ summary(pays)
 
 We use `lex` (life expectancy, in years), `gdp_pcap` (GDP per capita, in the unit given in the legend), `PA_land` (protected land area, %) and `prec` (annual precipitation, in the unit given in the legend). These variables were chosen to teach modelling; this is neither a causal nor a comprehensive model of longevity.
 
-[]{#bloc-4}
+[]{#bloc-3}
 
 ```{r}
 #| label: donnees-modele
-# Block 4: Select observations and transform the predictors.
+# Block 3: Select observations and transform the predictors.
 names(pays)
 variables <- c("lex", "gdp_pcap", "co2", "pop", "prec")
 knitr::kable(data.frame(variable = variables,
@@ -134,13 +139,13 @@ Each country has the same weight. Predicting a national average is not the same 
 <p class="s7-video-links"><a href="https://mediaserver.unige.ch/proxy/323155/8cR5MLT7s6jypFyF.mp4?width=1920&height=1080&start=0">Open video</a></p>
 ```
 
-[]{#bloc-5}
+[]{#bloc-4}
 
 ```{r}
 #| label: exploration
 #| fig-width: 9
 #| fig-height: 5
-# Block 5: Explore the response and its relationships with the predictors.
+# Block 4: Explore the response and its relationships with the predictors.
 ggplot(d, aes(lex)) + geom_histogram(bins = 20, fill = "#397CA4", color = "white") +
   labs(x = "Life expectancy (years)", y = "Number of countries")
 long <- rbind(
@@ -167,11 +172,11 @@ A percentage alone does not provide the numbers of successes and trials required
 
 ## Correlation and collinearity
 
-[]{#bloc-6}
+[]{#bloc-5}
 
 ```{r}
 #| label: colinearite
-# Block 6: Examine correlations and variance inflation factors.
+# Block 5: Examine correlations and variance inflation factors.
 X <- d[c("log_gdp", "PA_land", "prec_1000","log_co2_hab","log_pop_dens")]
 cor(X)
 pairs(X, pch = 19, col = "#397CA480")
@@ -207,11 +212,11 @@ $$E(Y\mid X)=\beta_0+\beta_1\log_{10}(GDP)+\beta_2 PA+\beta_3 P.$$
 
 The model is linear in its coefficients. The transformation of GDP is specified before fitting. An increase of 1 on the `log_gdp` scale corresponds to multiplying GDP per capita by 10. Additivity means that, in this formula, the effect of one predictor does not vary with the others.
 
-[]{#bloc-7}
+[]{#bloc-6}
 
 ```{r}
 #| label: lmr
-# Block 7: Fit a multiple linear regression.
+# Block 6: Fit a multiple linear regression and run stepwise selection.
 formule <- lex ~ log_gdp + PA_land + prec_1000 + +log_co2_hab + log_pop_dens
 m_lm <- lm(formule, data = d)
 summary(m_lm)
@@ -227,13 +232,13 @@ Classical Gaussian inference assumes normally distributed conditional errors, no
 
 ## Diagnose the model
 
-[]{#bloc-8}
+[]{#bloc-7}
 
 ```{r}
 #| label: diagnostic-lm
 #| fig-width: 9
 #| fig-height: 8
-# Block 8: Examine residuals and influential observations.
+# Block 7: Examine residuals and influential observations.
 ancien <- par(mfrow = c(2, 2))
 plot(m_lm_step)
 par(ancien)
@@ -269,11 +274,11 @@ $$\log E(Y\mid X)=X\beta,\qquad Var(Y\mid X)=\phi\mu^2.$$
 
 `lex` is strictly positive, which makes this model possible to fit. The Gamma family is still an assumption to discuss: life expectancies do not necessarily have a constant conditional coefficient of variation. Positive values alone do not justify this choice.
 
-[]{#bloc-9}
+[]{#bloc-8}
 
 ```{r}
 #| label: glm-gamma
-# Block 9: Fit a Gamma GLM with a log link.
+# Block 8: Fit a Gamma GLM with a log link and run stepwise selection.
 m_glm <- glm(formule, family = Gamma(link = "log"), data = d)
 m_glm_step <- step(m_glm)
 summary(m_glm_step)
@@ -289,11 +294,11 @@ LMR is itself a Gaussian GLM with an identity link. A Gamma model with a log lin
 
 For a logistic regression example, we define a binary variable: **does the percentage of threatened bird species reach 10%?** This threshold is used for teaching; no biological or regulatory status is claimed for it. The model predicts whether a country belongs to this category, not the probability that a species is threatened.
 
-[]{#bloc-10}
+[]{#bloc-9}
 
 ```{r}
 #| label: glm-binomial
-# Block 10: Fit a binomial GLM and examine odds ratios.
+# Block 9: Fit a binomial GLM and examine odds ratios.
 b <- d[is.finite(d$en_brd), ]
 b$au_moins_10 <- as.integer(b$en_brd >= 10)
 table(b$au_moins_10)
@@ -335,16 +340,23 @@ $$E(Y\mid X)=\beta_0+s_1(\log_{10}GDP)+s_2(PA)+s_3(P).$$
 
 Each smooth function is represented by a set of basis functions and a penalty on its complexity. In `mgcv`, REML selects the smoothing parameters. The aim is not to let the curve follow every point. The effective degrees of freedom (`edf`) describe the estimated complexity; a value close to 1 indicates a shape close to a straight line.
 
-[]{#bloc-11}
+[]{#bloc-10}
 
 ```{r}
 #| label: gam
-# Block 11: Fit and diagnose a generalised additive model.
+# Block 10: Fit the GAM, plot the smooths and check the fit.
 formule_gam <- lex ~ s(log_gdp, k = 5) + s(prec_1000, k = 5) + s(log_co2_hab, k = 5) + s(log_pop_dens, k = 5)
 m_gam <- mgcv::gam(formule_gam, data = d, method = "REML", select = TRUE)
 summary(m_gam)
 plot(m_gam, pages = 1, shade = TRUE, residuals = FALSE, scale = 0)
 mgcv::gam.check(m_gam)
+```
+
+[]{#bloc-11}
+
+```{r}
+#| label: diagnostic-gam
+# Block 11: Check for concurvity in the GAM.
 mgcv::concurvity(m_gam, full = TRUE)
 ```
 
@@ -432,7 +444,7 @@ We compare **LMR, Gamma GLM, Gaussian GAM, BRT and RF** for the same response, `
 
 ```{r}
 #| label: fonctions-modeles
-# Block 14: Define functions to fit the models and predict.
+# Block 14: Define the ajuster() and predire() functions.
 ajuster <- function(train, graine = 1) {
   set.seed(graine)
   list(
@@ -497,7 +509,7 @@ RMSE penalises large errors more strongly than MAE. The predictive $R^2$ above u
 #| label: fig-validation
 #| fig-width: 10
 #| fig-height: 6
-# Block 16: Compare observed values and out-of-fold predictions.
+# Block 16: Compare observed values with the out-of-fold predictions from block 15.
 comparaison <- do.call(rbind, lapply(noms_modeles, function(nom) {
   data.frame(modele = nom, observe = d$lex, predit = pred_oof[, nom])
 }))
@@ -531,6 +543,7 @@ After evaluating predictions on held-out observations, we reuse the models fitte
 ```{r}
 #| label: coupes-reponse
 # Block 17: Plot conditional response curves.
+# See block 18 for the grid with two varying predictors.
 modeles_complets <- list(LMR = m_lm_step, GLM_Gamma = m_glm_step, GAM = m_gam,
                          BRT = m_brt, RF = m_rf)
 formule2
@@ -564,7 +577,7 @@ The horizontal axes show GDP per capita and CO₂ emissions per capita, both on 
 #| label: surfaces-3d
 #| fig-width: 11
 #| fig-height: 8
-# Block 18: Plot response surfaces on common axes.
+# Block 18: Build the grid and plot response surfaces on common axes.
 x1 <- seq(quantile(d$log_gdp, .05), quantile(d$log_gdp, .95), length.out = 35)
 x2 <- seq(quantile(d$log_co2_hab, .05), quantile(d$log_co2_hab, .95), length.out = 35)
 grille <- expand.grid(log_gdp = x1, log_co2_hab = x2)
