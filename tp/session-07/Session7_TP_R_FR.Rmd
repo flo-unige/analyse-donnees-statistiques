@@ -1,0 +1,514 @@
+---
+title: "Travaux pratiques 7 : méthodes de régression avancées"
+subtitle: "LMR, GLM, GAM, BRT, RF"
+output: html_document
+lang: fr
+editor_options: 
+  markdown: 
+    wrap: 72
+---
+
+# Session 7 - TP : régressions avancées
+
+Reprenez le jeu de données de votre spécialisation utilisé lors des TP 2
+à 6. Dans cette session, nous allons étudier les **régressions
+avancées**: LMR, GLM, GAM, BRT, RF.
+
+Vous pouvez rendre ce travail individuellement ou en binôme. Nous vous
+encourageons fortement à travailler à plusieurs pour discuter de vos
+choix et de vos erreurs !
+
+Ce TP comporte 12 étapes. À chaque étape, les blocs de code à reprendre
+dans le cours sont indiqués par leur **numéro et leur titre**. Adaptez
+les blocs de codes à vos choix de données. Exécutez les blocs de code
+dans l'ordre : les blocs suivants utilisent les variables et les
+résultats créés dans les précédents.
+
+## Retrouver ses repères
+
+Enregistrez le document dans un nouveau dossier de travail et
+renommez-le `Session7_NOM_Prenom.Rmd`. Pour un binôme, indiquez les deux
+noms. Placez votre dossier `data` du TP 2 dans ce même dossier, à côté
+du document.
+
+Les [cinq CSV du
+TP](https://flo-unige.github.io/analyse-donnees-statistiques/donnees/)
+sont les mêmes que ceux utilisés lors de la session précédente. Chaque
+fichier décrit 195 pays, avec une ligne par pays, pour 2021 ou 2022.
+
+| Jeu                              | Fichier dans `data/`                     |
+|--------------------------------|----------------------------------------|
+| Transition écologique et sociale | `transition_ecologique_sociale_2021.csv` |
+| Énergie                          | `energie_2021.csv`                       |
+| Impact climatique                | `impact_climatique_2021.csv`             |
+| Eau                              | `eau_2022.csv`                           |
+| Biodiversité                     | `biodiversite_2022.csv`                  |
+
+**Prénom, nom, groupe :** à compléter\
+**Date de remise :** à compléter
+
+Ouvrez le [cours R de la session 7]
+(<https://flo-unige.github.io/analyse-donnees-statistiques/cours/session-07/index-r.html>).
+Les numéros de blocs ci-dessous renvoient à cette page.
+
+Ouvrez le fichier `.Rmd` dans RStudio. Pour travailler dans le bon
+dossier, choisissez **Session \> Set Working Directory \> To Source File
+Location**. Vous pouvez exécuter les blocs de code avec les triangles
+verts et rédiger vos réponses dans les espaces prévus, en dehors des
+blocs de code.
+
+# A. Choix de la variables eypliquées et des variables explicatives
+
+Choisissez **quatre variables quantitatives distinctes** : la variable
+que vous souhaitez décrire, appelée **réponse Y**, puis les
+**prédicteurs X1, X2 et X3**.
+
+Pour bien faire ce choix de variables, le mieux est d'analyser les
+corrélations entre toutes vos variables quantitatives disponibles comme
+proposé dans le Bloc ci-dessous.
+
+**Questions :** Quelle question souhaitez-vous étudier ? Pourquoi
+pensez-vous que X1, X2 et X3 pourrait aider à modéliser Y ? Répondez
+puis complétez le tableau ci-dessous.
+
+**Votre réponse :** ...
+
+| Rôle          | Nom de la colonne | Définition et unité |
+|---------------|-------------------|---------------------|
+| Réponse Y     | ...               | ...                 |
+| Prédicteur X1 | ...               | ...                 |
+| Prédicteur X2 | ...               | ...                 |
+| Prédicteur X3 | ...               | ...                 |
+
+Complétez le **bloc ci-dessous** en adaptant le chemin du fichier CSV,
+les 4 noms de colonnes et les 4 étiquettes, en précisant leurs unités.
+Gardez les noms `donnees`, `mesures`, `colonne_y`,
+`colonne_x1, colonne_x1`et `colonne_x3`, car les blocs suivants les
+réutilisent.
+
+```{r tp6-01}
+
+# Installation des packages utiles
+
+packages <- c("knitr", "ggplot2", "mgcv", "gbm", "ranger", "lme4")
+
+manquants <- setdiff(packages, rownames(installed.packages()))
+if (length(manquants) > 0) {
+  install.packages(manquants)
+}
+
+# Charger tous les packages
+invisible(lapply(packages, library, character.only = TRUE))
+
+
+# Préparation des données
+
+# Lire les données et choisir la réponse et les deux prédicteurs.
+donnees <- read.csv("data/...csv")
+pairs(donnees[,6:..]) # seulement les colonnes avec des valeurs numériques
+
+# Choisissezr alors une variable y qui vous intéresse et des variables x qui semblent être bien corrélées à y mais pas trop corrélées entre elles afin d'apporter une contirbution distincte à la modélisation de y.
+names <- "country_name"
+colonne_y <- "..."
+colonne_x1 <- "..."
+colonne_x2 <- "..."
+colonne_x3 <- "..."
+etiquette_y <- "..."
+etiquette_x1 <- "..."
+etiquette_x2 <- "..."
+etiquette_x3 <- "..."
+
+# Garder que les variables sélectionnées et complètes
+colonnes <- c(names, colonne_y, colonne_x1, colonne_x2,colonne_x3)
+complet <- donnees[complete.cases(donnees[, colonnes]), colonnes]
+cat("Observations utilisées :", nrow(complet), "\n")
+cat("Observations exclues :", nrow(donnees) - nrow(complet), "\n")
+
+# Afficher les premières lignes pour les trois variables étudiées.
+head(complet[, colonnes])
+# Remplacer le nom des variables par des noms courts
+names(complet) <- c("names", etiquette_y, etiquette_x1, etiquette_x2, etiquette_x3)
+pairs(complet[,2:5]) # seulement les colonnes avec des valeurs numériques
+#créer un dataframe de travail simpleemnt appelé "d" à partir de "complet"
+d<-complet
+```
+
+# B. Exploration et colinéarité
+
+## Distribution et relations
+
+Tracez la distribution de `y` et les nuages de points de `y` en fonction
+de chaque prédicteur, avec un lissage exploratoire. Indiquez les unités
+et les transformations. Examinez les formes, les extrêmes et les zones
+peu renseignées.
+
+*À rédiger : Quelle est la famille envisageable pour Y.*
+
+```{r exploration}
+# Adaptez ici les instructions du cours Bloc 4
+# Adapter histogramme, nuages et lissage du cours.
+#
+ggplot(d, aes(d[,etiquette_y])) + geom_histogram(bins = 20, fill = "#397CA4", color = "white") +
+  labs(x = "...", y = "Nombre de pays")
+variables<-names(d)
+d[,etiquette_y]<-as.integer(d[,etiquette_y]) # changer votre variables Y en valeurs entières si une distribution de poisson est envisagée
+
+
+```
+
+## Corrélations et VIF
+
+Présentez la matrice de corrélation des trois prédicteurs, les nuages
+croisés et leurs VIF. Si vous reprenez `vif_numerique()`, définissez
+cette fonction dans le document. Elle convient ici aux prédicteurs
+numériques sans interaction.
+
+```{r colinearite}
+# Collez et adaptez ici les instructions du cours Bloc 5.
+# Adapter cor(), pairs() et la fonction VIF du cours.
+# Vérifier la finitude et la variabilité des colonnes avant le calcul.
+#
+# VIF pour ces prédicteurs numériques, sans interaction.
+vif_numerique <- function(z) {
+  setNames(vapply(names(z), function(v) {
+    f <- reformulate(setdiff(names(z), v), response = v)
+    1 / (1 - summary(lm(f, data = z))$r.squared)
+  }, numeric(1)), names(z))
+}
+X<-d[,c(etiquette_y, etiquette_x1, etiquette_x2, etiquette_x3)]
+cor(X)
+library(PerformanceAnalytics)
+chart.Correlation(X)
+print(vif_numerique(X))
+
+```
+
+# C. Régression linéaire multiple : LMR et sélection stepwise
+
+## Ajustement et interprétation
+
+Ajustez `m_lm` avec les trois prédicteurs. Présentez les coefficients,
+leurs IC à 95 % et les informations d’ajustement pertinentes.
+
+$$E(Y_i\mid\mathbf{x}_i)=\beta_0+\sum_{j=1}^3\beta_jx_{ij}.$$
+
+*À rédiger : Interprétation des p.values associées à chaque prédicteurs
+et eplication de l'effet de la sélection stepwise. Ecrire l'équation du
+modèle stepwise obtenu.*
+
+```{r lmr}
+# Adaptez ici les instructions du cours Bloc 6.
+# Adapter lm(), summary() ; créer m_lm et le m_lm_step
+#
+# Création de la formule
+formule <- reformulate(termlabels = c(etiquette_x1, etiquette_x2, etiquette_x3), response = etiquette_y)
+print(formule)
+
+# Utilisation directe dans un modèle
+m_lm <- lm(formule, data = d)
+summary(...)
+
+# sélection stepwise
+m_lm_step<-step(m_lm)
+summary(...)
+```
+
+## Diagnostics et observations influentes
+
+Produisez les quatre graphiques de diagnostic de la LMR. Identifiez
+quelques pays présentant les plus grandes distances de Cook et les
+leviers élevés.
+
+```{r diagnostics-lmr}
+# Collez et adaptez ici les instructions du cours Bloc 7.
+# Adapter plot au modèle stepwise
+
+plot(...)
+
+```
+
+# D. GLM : famille et lien
+
+## Modèle GLM et sélection stepwise
+
+Ajustez `m_glm` à la même réponse continue et aux mêmes pays avec un
+lien la famille adaptée
+
+$$\log(\mu_i)=\mathbf{x}_i^T\beta,\qquad
+\mathrm{Var}(Y_i\mid\mathbf{x}_i)=\phi\mu_i^2.$$
+
+```{r glm}
+# Adaptez ici les instructions du cours Bloc 8.
+# Adapter glm(..., family = ...) ; créer m_glm.
+# family = gaussian, poisson, binomial, Gamma,... ?
+
+m_glm <- glm(formule, family = ..., data = d)
+m_glm_step <- step(m_glm)
+summary(m_glm_step)
+#
+#
+```
+
+# E. GAM : effets lisses pénalisés
+
+Ajustez `m_gam` avec trois fonctions lissées, REML et une complexité
+initiale modeste définie à l’avance.
+
+Présentez le résumé, les courbes lisses, `gam.check()`.
+
+*À rédiger : décriver les courbes de réponse obtenues*
+
+```{r gam}
+# Collez et adaptez ici les instructions du cours Bloc 10.
+# Adapter mgcv::gam(), summary(), plot(), gam.check()
+# Créer m_gam ; conserver la même réponse et les mêmes prédicteurs que les autres modèles.
+
+
+#
+#
+```
+
+# F. Arbres boostés : BRT
+
+Ajustez `m_brt` à la réponse continue avec une perte quadratique
+(`distribution = "gaussian"`). Définissez avant la validation le nombre
+d’arbres, la profondeur, le taux d’apprentissage, la taille minimale des
+nœuds et la fraction de sous-échantillonnage. Vous pouvez reprendre les
+réglages pédagogiques du cours s’ils sont compatibles avec vos
+effectifs.
+
+Présentez l’importance relative des prédicteurs et les réglages retenus.
+
+*À rédiger : construction successive des arbres, rôle du taux
+d’apprentissage, interaction permise par la profondeur et régularisation
+par le nombre d’arbres. Les réglages sont préfixés, pas optimisés sur la
+base des scores finaux.*
+
+```{r brt}
+# Collez et adaptez ici les instructions du cours Bloc 12.
+# Adapter gbm::gbm() avec une graine fixée et summary(..., plotit = FALSE).
+# Vérifier la compatibilité des nœuds et du sous-échantillonnage dans chaque pli.
+
+
+#
+#
+```
+
+# G. Forêt aléatoire : RF
+
+Ajustez `m_rf` avec les mêmes données. Indiquez le nombre d’arbres,
+`mtry`, la taille minimale des nœuds et la graine. Présentez
+l’importance par permutation et la RMSE OOB de cette régression.
+
+*À rédiger : moyenne d’arbres randomisés, diversification, signification
+de l’OOB et limites des importances lorsque les prédicteurs sont
+corrélés. L’importance ne fournit pas un signe d’effet causal. Les
+valeurs brutes des importances BRT et RF ne sont pas directement
+comparables.*
+
+```{r rf}
+# Collez et adaptez ici les instructions du cours Bloc 13.
+# Adapter ranger::ranger() et l’importance par permutation.
+# Pour la RF de régression, relier prediction.error à la MSE OOB.
+#
+
+#
+```
+
+# H. Validation croisée : comparer la généralisation
+
+## Fonctions d’ajustement et de prédiction
+
+Adaptez `ajuster()` et `predire()` pour les cinq modèles continus : LMR,
+GLM, GAM gaussien, BRT et RF. Réutilisez les mêmes formules et réglages
+que précédemment. Chaque fonction doit employer les données reçues en
+argument, sans ajuster par erreur un modèle sur l’objet global `d`.
+
+Les prédictions doivent être sur **l’échelle originale de `y`**, avec
+les bons arguments selon le modèle (`newdata`, `data`, nombre d’arbres
+et type de réponse).
+
+```{r fonctions-modeles}
+# Collez et adaptez ici les instructions du cours Bloc 14.
+# Définir ajuster(train, graine) et predire(modeles, test).
+# Vérifier noms, longueurs et échelles de prédiction pour les cinq modèles.
+#
+ajuster <- function(train, graine = 1) {
+  set.seed(graine)
+  list(
+    LMR = lm(formule2, data = train),
+    GLM = glm(formule2, family = poisson, data = train),
+    GAM = mgcv::gam(formule_gam, family = poisson, data = train, method = "REML", select = TRUE),
+    BRT = gbm::gbm(formule2, data = train, distribution = "poisson",
+      n.trees = 1500, interaction.depth = 2, shrinkage = .01,
+      n.minobsinnode = 10, bag.fraction = .7, train.fraction = 1,
+      cv.folds = 0, verbose = FALSE),
+    RF = ranger::ranger(formule2, data = train, num.trees = 500,
+      mtry = 2, min.node.size = 5, seed = graine, num.threads = 1)
+  )
+}
+predire <- function(modeles, test) {
+  data.frame(
+    LMR = as.numeric(predict(modeles$LMR, newdata = test)),
+    GLM = as.numeric(predict(modeles$GLM, newdata = test, type = "response")),
+    GAM = as.numeric(predict(modeles$GAM, newdata = test, type = "response")),
+    BRT = as.numeric(predict(modeles$BRT, newdata = test, n.trees = 1500, type = "response")),
+    RF = as.numeric(predict(modeles$RF, data = test)$predictions)
+  )
+}
+#
+```
+
+## Cinq plis identiques pour tous les modèles
+
+Fixez une graine et construisez cinq plis non vides sur `d`. Pour chaque
+pli, ajustez sur les autres pays et prédisez les seuls pays laissés de
+côté. Conservez l’identifiant du pays et du pli. Vérifiez une prédiction
+hors ajustement par pays et par modèle, sans valeur manquante ou
+infinie.
+
+Calculez aussi une référence qui prédit, pour les pays test, la moyenne
+de `y` du **seul ensemble d’apprentissage** de ce pli. Ne prédisez pas
+avec des modèles ajustés à tous les pays pendant cette étape.
+
+```{r validation-croisee}
+# Adaptez ici les instructions du cours Bloc 15.
+# Adapter la boucle du cours ; créer pred_oof et reference_oof.
+# Contrôler l’absence de chevauchement apprentissage/test dans chaque pli.
+# Conserver les réglages préspécifiés et les mêmes lignes pour tous les modèles.
+#
+set.seed(601)
+K <- 5
+pli <- sample(rep(seq_len(K), length.out = nrow(d)))
+noms_modeles <- c("LMR", "GLM", "GAM", "BRT", "RF")
+pred_oof <- matrix(NA_real_, nrow(d), length(noms_modeles),
+                    dimnames = list(NULL, noms_modeles))
+reference_oof <- rep(NA_real_, nrow(d))
+for (k in seq_len(K)) {
+  train <- d[pli != k, ]
+  test <- d[pli == k, ]
+  fits <- ajuster(train, graine = 610 + k)
+  pred_oof[pli == k, ] <- as.matrix(predire(fits, test))
+  reference_oof[pli == k] <- mean(train$PA)
+}
+# stopifnot(all(is.finite(pred_oof)), all(is.finite(reference_oof)))
+rmse_reference <- sqrt(mean((d$... - reference_oof)^2)) # remplacez ... par votre Y
+metriques <- function(y, p) {
+  c(RMSE = sqrt(mean((y - p)^2)), MAE = mean(abs(y - p)),
+    R2_predictif = 1 - sum((y - p)^2) / sum((y - mean(y))^2))
+}
+scores <- t(apply(pred_oof, 2, function(p) metriques(d$..., p))) # remplacez ... par votre Y
+knitr::kable(scores[order(scores[, "RMSE"]), ], digits = 3,
+  caption = "Scores hors ajustement ; RMSE et MAE en %")
+#
+```
+
+## Scores et graphiques hors ajustement
+
+Calculez, sur les prédictions hors ajustement regroupées, RMSE, MAE et :
+
+$$R^2_{pred}=1-\frac{\sum_i(y_i-\hat y_i)^2}{\sum_i(y_i-\bar y)^2}.$$
+
+Affichez un tableau lisible et la RMSE de référence. Produisez les
+nuages observé–prédit par modèle, avec une diagonale 1:1 et des axes
+comparables.
+
+```{r scores-validation}
+# Adaptez ici les instructions du cours Bloc 16.
+# Adapter metriques(), le tableau trié et les graphiques du cours.
+# Exclure toute métrique calculée sur les seules prédictions d’apprentissage.
+#
+comparaison <- do.call(rbind, lapply(noms_modeles, function(nom) {
+  data.frame(modele = nom, observe = d$..., predit = pred_oof[, nom]) # remplacez ... par votre Y
+}))
+r2models <- data.frame(modele = rownames(scores), R2 = scores[, 3])
+ggplot(comparaison, aes(observe, predit)) +
+  geom_abline(slope = 1, intercept = 0, linetype = 2) +
+  geom_point(alpha = .6, color = "#397CA4") +
+  facet_wrap(~ modele, ncol = 5) + coord_equal() +
+  geom_text(
+    data = r2models,
+    aes(x = -Inf, y = Inf,
+        label = paste0("R² = ", round(R2, 3))),
+    inherit.aes = FALSE,
+    hjust = -0.1,
+    vjust = 1.5,
+    size = 4
+  ) +
+  labs(x = "OBSERVATIONS", y = "PREDICTIONS")
+
+#
+```
+
+# I. Surfaces de réponse
+
+## Coupes à prédicteurs fixés
+
+Utilisez les modèles ajustés à tous les pays pour décrire leurs formes
+après l’évaluation. Faites varier chaque prédicteur entre ses quantiles
+2,5 % et 97,5 %, les autres étant fixés au profil `nouveau`.
+
+```{r coupes-reponse}
+# Collez et adaptez ici les instructions du cours Bloc 17.
+# Créer modeles_complets et les grilles à partir de nouveau.
+# Réutiliser predire() ; vérifier les unités des axes transformés.
+#
+modeles_complets <- list(LMR = m_lm_step, GLM = m_glm_step, GAM = m_gam,
+                         BRT = m_brt, RF = m_rf)
+
+
+seq1 <- seq(quantile(d$..., .05), quantile(d$..., .95), length.out = 35) # remplacez ... par le nom de la meilleure variable explicative
+seq2 <- seq(quantile(d$..., .05), quantile(d$..., .95), length.out = 35) # remplacez ... par le nom de la deuxieme variables explicative
+grille <- expand.grid(... = seq1, ... = seq2)
+
+grille$... <- median(d$..., na.rm = TRUE) # remplacez ... par le nom de la  dernière variable
+
+#
+```
+
+## Surfaces à deux prédicteurs
+
+Créez une grille pour `x1` et `x2` entre leurs quantiles 5 % et 95 %,
+avec `x3` fixé à sa médiane. Tracez les surfaces avec `persp()` pour les
+cinq modèles, avec des orientations et limites de réponse communes.
+
+*À rédiger : comparaison des formes, interactions possibles.*
+
+```{r surfaces}
+# Collez et adaptez ici les instructions du cours Bloc 18.
+# Adapter expand.grid(), les prédictions, matrix() et persp().
+# Vérifier l’ordre des combinaisons lors de la conversion en matrice.
+# Restaurer par() après l’affichage multiple.
+#
+surfaces <- predire(modeles_complets, grille)
+zlim <- range(unlist(surfaces))
+ancien <- par(mfrow = c(2, 3), mar = c(2, 2, 3, 1))
+for (nom in names(surfaces)) {
+  z <- matrix(surfaces[[nom]], nrow = length(x1), ncol = length(x2))
+  persp(x1, x2, z, theta = 40, phi = 25, expand = .65,
+        zlim = zlim, col = "lightblue", border = NA, shade = .4,
+        xlab = "PIB", ylab = "GINI", zlab = "PA", main = nom,
+        ticktype = "detailed")
+}
+
+#
+```
+
+# J. Synthèse, discussion et remise
+
+## Tableau comparatif
+
+Complétez les lignes avec vos résultats. Pour les cinq premières
+méthodes, indiquez les scores hors ajustement sur les mêmes pays.
+
+| Méthode | R² hors ajustement | Commentaire |
+|:--------|:-------------------|:------------|
+| LMR     | À compléter        | À compléter |
+| GLM     | À compléter        | À compléter |
+| GAM     | À compléter        | À compléter |
+| BRT     | À compléter        | À compléter |
+| RF      | À compléter        | À compléter |
+
+## Discussion générale
+
+*À rédiger : discussion, puis conclusion de quelques phrases.*

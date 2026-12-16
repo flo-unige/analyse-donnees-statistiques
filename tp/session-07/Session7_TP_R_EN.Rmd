@@ -1,0 +1,440 @@
+---
+title: "Practical 7: advanced regression methods"
+subtitle: "LMR, GLM, GAM, BRT, RF"
+output: html_document
+lang: en
+editor_options:
+  markdown:
+    wrap: 72
+---
+
+# Session 7 - Practical: advanced regression methods
+
+Use the dataset for your specialisation that you worked with in practicals 2 to 6. In this session, we will explore five **advanced regression methods**: multiple linear regression (`LMR` in the code), generalised linear models (GLMs), generalised additive models (GAMs), boosted regression trees (BRT) and random forests (RF).
+
+You may submit this work individually or in pairs. We strongly encourage you to work together to discuss your choices and mistakes!
+
+This practical has 12 steps. At each step, the code blocks you need from the course are identified by their **number and title**. Adapt them to your dataset and your choice of variables. Run the blocks in order, as each one builds on variables and results from earlier blocks.
+
+## Getting started
+
+Save the document in a new working folder and rename it `Session7_SURNAME_Firstname.Rmd`. If you are working in a pair, include both names. Place your `data` folder from practical 2 in the same folder, alongside the document.
+
+The [five CSV files for the practical](https://flo-unige.github.io/analyse-donnees-statistiques/donnees/index-en.html) are the same as in the previous session. Each file contains data for 195 countries for either 2021 or 2022, with one row per country.
+
+| Dataset | File in `data/` |
+|---|---|
+| Ecological and social transition | `transition_ecologique_sociale_2021.csv` |
+| Energy | `energie_2021.csv` |
+| Climate impact | `impact_climatique_2021.csv` |
+| Water | `eau_2022.csv` |
+| Biodiversity | `biodiversite_2022.csv` |
+
+**First name, surname, group:** to be completed\
+**Submission date:** to be completed
+
+Open the [Session 7 R course](https://flo-unige.github.io/analyse-donnees-statistiques/cours/session-07/index-en-r.html). The block numbers below refer to that page.
+
+Open the `.Rmd` file in RStudio. To set the working directory to the folder containing your file, choose **Session \> Set Working Directory \> To Source File Location**. Click the green triangles to run the code chunks. Write your answers in the spaces provided outside the code chunks.
+
+# A. Choosing the response and the predictors
+
+Choose **four distinct quantitative variables**. The variable you want to describe is the **response Y**. The other three are the **predictors X1, X2 and X3**.
+
+To guide your choice, examine the correlations between all the quantitative variables in your dataset, as shown in the code below.
+
+**Questions:** What question would you like to investigate? Why do you think X1, X2 and X3 might help you model Y? Answer these questions, then complete the table below.
+
+**Your answer:** ...
+
+| Role | Column name | Definition and unit |
+|---|---|---|
+| Response Y | ... | ... |
+| Predictor X1 | ... | ... |
+| Predictor X2 | ... | ... |
+| Predictor X3 | ... | ... |
+
+Complete the **code chunk below** by entering the path to your CSV file, the four column names and the four labels, including their units. Keep the names `donnees`, `mesures`, `colonne_y`, `colonne_x1`, `colonne_x2` and `colonne_x3`, as later blocks use them.
+
+```{r tp6-01}
+
+# Install the required packages
+
+packages <- c("knitr", "ggplot2", "mgcv", "gbm", "ranger", "lme4")
+
+manquants <- setdiff(packages, rownames(installed.packages()))
+if (length(manquants) > 0) {
+  install.packages(manquants)
+}
+
+# Load all the packages
+invisible(lapply(packages, library, character.only = TRUE))
+
+
+# Prepare the data
+
+# Read the data and choose the response and predictors.
+donnees <- read.csv("data/...csv")
+pairs(donnees[,6:..]) # Include only the numeric columns.
+
+# Choose a response y that interests you. Look for predictors that correlate well with y
+# but are not too strongly correlated with one another, so each adds distinct information.
+names <- "country_name"
+colonne_y <- "..."
+colonne_x1 <- "..."
+colonne_x2 <- "..."
+colonne_x3 <- "..."
+etiquette_y <- "..."
+etiquette_x1 <- "..."
+etiquette_x2 <- "..."
+etiquette_x3 <- "..."
+
+# Keep the selected columns and drop rows with missing values in any of them.
+colonnes <- c(names, colonne_y, colonne_x1, colonne_x2,colonne_x3)
+complet <- donnees[complete.cases(donnees[, colonnes]), colonnes]
+cat("Observations used:", nrow(complet), "\n")
+cat("Observations excluded:", nrow(donnees) - nrow(complet), "\n")
+
+# Display the first few rows for the selected variables.
+head(complet[, colonnes])
+# Give the variables short names.
+names(complet) <- c("names", etiquette_y, etiquette_x1, etiquette_x2, etiquette_x3)
+pairs(complet[,2:5]) # Include only the numeric columns.
+# Create a working data frame called "d" from "complet".
+d<-complet
+```
+
+# B. Exploratory analysis and collinearity
+
+## Distribution and relationships
+
+Plot the distribution of `y`. Then plot `y` against each predictor and add a smooth curve to each scatterplot to explore the relationship. Indicate the units and any transformations you used. Look at the shapes of the distributions and curves, the extreme values and the regions with few observations.
+
+*In your answer, explain which distribution family might be suitable for Y.*
+
+```{r exploration}
+# Adapt the code from Block 4 of the course here.
+# Adapt the histogram, scatterplots and smooth curves.
+#
+ggplot(d, aes(d[,etiquette_y])) + geom_histogram(bins = 20, fill = "#397CA4", color = "white") +
+  labs(x = "...", y = "Number of countries")
+variables<-names(d)
+d[,etiquette_y]<-as.integer(d[,etiquette_y]) # Convert Y to integers if you are considering a Poisson distribution.
+
+
+```
+
+## Correlations and VIFs
+
+For the three predictors, show the correlation matrix, pairwise scatterplots and variance inflation factors (VIFs). If you use `vif_numerique()` from the course, include its definition in this document. It is suitable here because the predictors are numeric and the model has no interaction terms.
+
+```{r colinearite}
+# Paste the code from Block 5 of the course here and adapt it.
+# Adapt cor(), pairs() and the VIF function from the course.
+# Check that all values are finite and that each column varies before you start.
+#
+# Calculate VIFs for these numeric predictors without interactions.
+vif_numerique <- function(z) {
+  setNames(vapply(names(z), function(v) {
+    f <- reformulate(setdiff(names(z), v), response = v)
+    1 / (1 - summary(lm(f, data = z))$r.squared)
+  }, numeric(1)), names(z))
+}
+X<-d[,c(etiquette_y, etiquette_x1, etiquette_x2, etiquette_x3)]
+cor(X)
+library(PerformanceAnalytics)
+chart.Correlation(X)
+print(vif_numerique(X))
+
+```
+
+# C. Multiple linear regression (LMR) and stepwise selection
+
+## Fitting and interpreting the model
+
+Fit `m_lm` using all three predictors. Report the coefficients, their 95% confidence intervals and the relevant measures of model fit.
+
+$$E(Y_i\mid\mathbf{x}_i)=\beta_0+\sum_{j=1}^3\beta_jx_{ij}.$$
+
+*In your answer, interpret the p-value for each predictor and explain how stepwise selection affected the model. Write down the equation of the selected model.*
+
+```{r lmr}
+# Adapt the code from Block 6 of the course here.
+# Adapt lm() and summary() to create m_lm and m_lm_step.
+#
+# Build the model formula.
+formule <- reformulate(termlabels = c(etiquette_x1, etiquette_x2, etiquette_x3), response = etiquette_y)
+print(formule)
+
+# Use the formula to fit the model.
+m_lm <- lm(formule, data = d)
+summary(...)
+
+# Apply stepwise selection.
+m_lm_step<-step(m_lm)
+summary(...)
+```
+
+## Diagnostics and influential observations
+
+Produce the four diagnostic plots for the multiple linear regression. Identify a few countries with the largest Cook’s distances and a few with high leverage.
+
+```{r diagnostics-lmr}
+# Paste the code from Block 7 of the course here and adapt it.
+# Use plot() on the model selected by the stepwise procedure.
+
+plot(...)
+
+```
+
+# D. GLM: family and link function
+
+## Fitting a GLM and applying stepwise selection
+
+Fit `m_glm` to the same continuous response for the same countries. Choose an appropriate family and link function.
+
+$$\log(\mu_i)=\mathbf{x}_i^T\beta,\qquad
+\mathrm{Var}(Y_i\mid\mathbf{x}_i)=\phi\mu_i^2.$$
+
+```{r glm}
+# Adapt the code from Block 8 of the course here.
+# Adapt glm(..., family = ...) to create m_glm.
+# Which family will you use? family = gaussian, poisson, binomial, Gamma, ...?
+
+m_glm <- glm(formule, family = ..., data = d)
+m_glm_step <- step(m_glm)
+summary(m_glm_step)
+#
+#
+```
+
+# E. GAM: penalised smooth terms
+
+Fit `m_gam` with three smooth terms using REML. Choose a modest initial level of complexity for the smooths before fitting the model.
+
+Show the model summary, the fitted smooth curves and the output of `gam.check()`.
+
+*In your answer, describe the response curves you obtained.*
+
+```{r gam}
+# Paste the code from Block 10 of the course here and adapt it.
+# Adapt mgcv::gam(), summary(), plot() and gam.check().
+# Create m_gam using the same response and predictors as for the other models.
+
+
+#
+#
+```
+
+# F. Boosted regression trees (BRT)
+
+Fit `m_brt` to the continuous response using squared error loss (`distribution = "gaussian"`). Before validation, choose the number of trees, tree depth, learning rate, minimum node size and subsampling fraction. You can use the settings from the course if they are appropriate for your sample size.
+
+Report the relative importance of each predictor and the settings you chose.
+
+*In your answer, explain how the trees are built one after another, what the learning rate controls, which interactions the tree depth allows and how the number of trees helps regulate model complexity. Choose the settings in advance and do not tune them using the final scores.*
+
+```{r brt}
+# Paste the code from Block 12 of the course here and adapt it.
+# Set a random seed and adapt gbm::gbm() and summary(..., plotit = FALSE).
+# Check that the node sizes and subsampling fraction work together in every fold.
+
+
+#
+#
+```
+
+# G. Random forest (RF)
+
+Fit `m_rf` to the same data. Report the number of trees, the value of `mtry`, the minimum node size and the random seed. Show the permutation importance of each predictor and the out-of-bag (OOB) RMSE for this regression.
+
+*In your answer, explain how the forest averages predictions across trees, how randomisation makes the trees differ from one another and what OOB means. Discuss the limitations of importance measures when predictors are correlated. Variable importance tells you neither the direction of an effect nor whether it is causal. You cannot compare raw importance scores directly across BRT and RF.*
+
+```{r rf}
+# Paste the code from Block 13 of the course here and adapt it.
+# Adapt ranger::ranger() and the calculation of permutation importance.
+# For a regression forest, explain how prediction.error relates to the OOB MSE.
+#
+
+#
+```
+
+# H. Cross-validation: how well do the models generalise?
+
+## Functions for fitting models and making predictions
+
+Adapt `ajuster()` and `predire()` for the five models of the continuous response: LMR, GLM, Gaussian GAM, BRT and RF. Use the same formulas and settings as before. Each function must use the data passed to it. Take care to avoid fitting a model to the global dataset `d` by mistake.
+
+Return predictions on **the original scale of `y`**. Use the appropriate arguments for each model (`newdata`, `data`, the number of trees and the type of prediction to return).
+
+```{r fonctions-modeles}
+# Paste the code from Block 14 of the course here and adapt it.
+# Define ajuster(train, graine) and predire(modeles, test).
+# Check the prediction names, lengths and scales for all five models.
+#
+ajuster <- function(train, graine = 1) {
+  set.seed(graine)
+  list(
+    LMR = lm(formule2, data = train),
+    GLM = glm(formule2, family = poisson, data = train),
+    GAM = mgcv::gam(formule_gam, family = poisson, data = train, method = "REML", select = TRUE),
+    BRT = gbm::gbm(formule2, data = train, distribution = "poisson",
+      n.trees = 1500, interaction.depth = 2, shrinkage = .01,
+      n.minobsinnode = 10, bag.fraction = .7, train.fraction = 1,
+      cv.folds = 0, verbose = FALSE),
+    RF = ranger::ranger(formule2, data = train, num.trees = 500,
+      mtry = 2, min.node.size = 5, seed = graine, num.threads = 1)
+  )
+}
+predire <- function(modeles, test) {
+  data.frame(
+    LMR = as.numeric(predict(modeles$LMR, newdata = test)),
+    GLM = as.numeric(predict(modeles$GLM, newdata = test, type = "response")),
+    GAM = as.numeric(predict(modeles$GAM, newdata = test, type = "response")),
+    BRT = as.numeric(predict(modeles$BRT, newdata = test, n.trees = 1500, type = "response")),
+    RF = as.numeric(predict(modeles$RF, data = test)$predictions)
+  )
+}
+#
+```
+
+## Using the same five folds for all models
+
+Set a random seed and split `d` into five non-empty folds. Hold out one fold at a time. Fit the models to the countries in the other four folds and predict the response only for the countries in the held-out fold. Keep the country and fold identifiers. Check that each model produces exactly one out-of-fold prediction per country and that no predictions are missing or infinite.
+
+Also calculate a baseline prediction for each country in the test fold. Use the mean of `y` from **that fold’s training set alone**. At this stage, do not use models fitted to all countries to make predictions.
+
+```{r validation-croisee}
+# Adapt the code from Block 15 of the course here.
+# Adapt the loop from the course to create pred_oof and reference_oof.
+# Check that the training and test sets do not overlap in any fold.
+# Keep the settings you chose in advance and use the same rows for all models.
+#
+set.seed(601)
+K <- 5
+pli <- sample(rep(seq_len(K), length.out = nrow(d)))
+noms_modeles <- c("LMR", "GLM", "GAM", "BRT", "RF")
+pred_oof <- matrix(NA_real_, nrow(d), length(noms_modeles),
+                    dimnames = list(NULL, noms_modeles))
+reference_oof <- rep(NA_real_, nrow(d))
+for (k in seq_len(K)) {
+  train <- d[pli != k, ]
+  test <- d[pli == k, ]
+  fits <- ajuster(train, graine = 610 + k)
+  pred_oof[pli == k, ] <- as.matrix(predire(fits, test))
+  reference_oof[pli == k] <- mean(train$PA)
+}
+# stopifnot(all(is.finite(pred_oof)), all(is.finite(reference_oof)))
+rmse_reference <- sqrt(mean((d$... - reference_oof)^2)) # Replace ... with your response variable.
+metriques <- function(y, p) {
+  c(RMSE = sqrt(mean((y - p)^2)), MAE = mean(abs(y - p)),
+    R2_predictif = 1 - sum((y - p)^2) / sum((y - mean(y))^2))
+}
+scores <- t(apply(pred_oof, 2, function(p) metriques(d$..., p))) # Replace ... with your response variable.
+knitr::kable(scores[order(scores[, "RMSE"]), ], digits = 3,
+  caption = "Out-of-fold scores (RMSE and MAE in %)")
+#
+```
+
+## Out-of-fold scores and plots
+
+Pool the out-of-fold predictions and calculate the RMSE, MAE and predictive R².
+
+$$R^2_{pred}=1-\frac{\sum_i(y_i-\hat y_i)^2}{\sum_i(y_i-\bar y)^2}.$$
+
+Present the scores in a clear table and report the baseline RMSE. For each model, plot predicted values against observed values. Include a 1:1 line and use comparable axis scales across plots.
+
+```{r scores-validation}
+# Adapt the code from Block 16 of the course here.
+# Adapt metriques(), the sorted table and the plots from the course.
+# Exclude any metrics based solely on predictions for the training data.
+#
+comparaison <- do.call(rbind, lapply(noms_modeles, function(nom) {
+  data.frame(modele = nom, observe = d$..., predit = pred_oof[, nom]) # Replace ... with your response variable.
+}))
+r2models <- data.frame(modele = rownames(scores), R2 = scores[, 3])
+ggplot(comparaison, aes(observe, predit)) +
+  geom_abline(slope = 1, intercept = 0, linetype = 2) +
+  geom_point(alpha = .6, color = "#397CA4") +
+  facet_wrap(~ modele, ncol = 5) + coord_equal() +
+  geom_text(
+    data = r2models,
+    aes(x = -Inf, y = Inf,
+        label = paste0("R² = ", round(R2, 3))),
+    inherit.aes = FALSE,
+    hjust = -0.1,
+    vjust = 1.5,
+    size = 4
+  ) +
+  labs(x = "OBSERVATIONS", y = "PREDICTIONS")
+
+#
+```
+
+# I. Response surfaces
+
+## Varying one predictor at a time
+
+Once you have evaluated the models, use the versions fitted to all countries to examine the shapes of the response curves. Vary each predictor from its 2.5th to its 97.5th percentile, holding the others at the values specified in `nouveau`.
+
+```{r coupes-reponse}
+# Paste the code from Block 17 of the course here and adapt it.
+# Create modeles_complets and build the grids using nouveau.
+# Reuse predire() and check the units on any transformed axes.
+#
+modeles_complets <- list(LMR = m_lm_step, GLM = m_glm_step, GAM = m_gam,
+                         BRT = m_brt, RF = m_rf)
+
+
+seq1 <- seq(quantile(d$..., .05), quantile(d$..., .95), length.out = 35) # Replace ... with the name of your best predictor.
+seq2 <- seq(quantile(d$..., .05), quantile(d$..., .95), length.out = 35) # Replace ... with the name of your second predictor.
+grille <- expand.grid(... = seq1, ... = seq2)
+
+grille$... <- median(d$..., na.rm = TRUE) # Replace ... with the name of the remaining predictor.
+
+#
+```
+
+## Varying two predictors at a time
+
+Create a grid for `x1` and `x2`, varying each from its 5th to its 95th percentile and holding `x3` at its median. Use `persp()` to plot the response surfaces for all five models. Use the same viewing angle and the same limits on the response axis for each plot.
+
+*In your answer, compare the shapes of the surfaces and discuss any possible interactions.*
+
+```{r surfaces}
+# Paste the code from Block 18 of the course here and adapt it.
+# Adapt expand.grid(), the predictions, matrix() and persp().
+# Check the order of the predictor combinations when reshaping the predictions into a matrix.
+# Restore the original par() settings after displaying the plots.
+#
+surfaces <- predire(modeles_complets, grille)
+zlim <- range(unlist(surfaces))
+ancien <- par(mfrow = c(2, 3), mar = c(2, 2, 3, 1))
+for (nom in names(surfaces)) {
+  z <- matrix(surfaces[[nom]], nrow = length(x1), ncol = length(x2))
+  persp(x1, x2, z, theta = 40, phi = 25, expand = .65,
+        zlim = zlim, col = "lightblue", border = NA, shade = .4,
+        xlab = "GDP", ylab = "GINI", zlab = "PA", main = nom,
+        ticktype = "detailed")
+}
+
+#
+```
+
+# J. Summary, discussion and submission
+
+## Comparison table
+
+Complete the table with your results. Report the out-of-fold scores for all five methods using the same set of countries.
+
+| Method | Out-of-fold R² | Comment |
+|:-------|:---------------|:--------|
+| LMR | To be completed | To be completed |
+| GLM | To be completed | To be completed |
+| GAM | To be completed | To be completed |
+| BRT | To be completed | To be completed |
+| RF | To be completed | To be completed |
+
+## General discussion
+
+*Discuss your results, then write a short conclusion of a few sentences.*
